@@ -1,7 +1,7 @@
 # 태핑히어로
 
 단일 파일 웹게임(`index.html`) + PWA(`manifest.webmanifest`, `sw.js`, `icons/`).
-GitHub Pages로 배포: main에 push하면 https://jaymun-arch.github.io/tapping-hero/ 에 자동 반영(1~2분).
+배포: main에 push하면 두 곳에 자동 반영 — Vercel https://tapping-hero.vercel.app (메인), GitHub Pages https://jaymun-arch.github.io/tapping-hero/
 
 ## 게임 철학 (기능 추가 시 깨지 않기)
 - 정해진 기술·정답 패턴 없음. 지금 두드린 묶음(멈출 때까지)만 그 순간의 공격이 됨.
