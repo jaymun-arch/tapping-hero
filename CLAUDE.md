@@ -15,3 +15,7 @@
 1. 브라우저 미리보기로 확인
 2. `sw.js`의 CACHE 버전은 핵심 파일 목록을 바꿀 때만 올림 (네트워크 우선이라 평소엔 그대로 반영됨)
 3. commit (작성자 jaymun-arch noreply) → `git push`
+
+## 파일 편집 주의
+- index.html은 LF 줄바꿈 유지. 파이썬으로 쓸 때 `open(..., newline="
+")` (기본값은 CRLF로 바꿔 버림)
