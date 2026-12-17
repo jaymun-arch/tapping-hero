@@ -31,7 +31,9 @@
 ")` (기본값은 CRLF로 바꿔 버림)
 
 ## 그림 자산 파이프라인
-- 원본 시트: `assets/src/{hero,monsters,props,bg}.webp` (투명 배경 PNG형 webp, 라벨 글자 포함)
+- 원본 시트: `assets/src/{h4dir,hact,hair,monsters,props,bg}.webp` (투명 배경, 라벨 글자 포함). hero.webp(구 4프레임 시트)는 더 쓰지 않음
+- 영웅 시트: `build_hero.py`가 행·열 띠로 자동 분할 → atlas의 h4dir(4방향 이동·공격 10프레임), hact(14동작 8프레임), hair(탑다운 이동·공격 10프레임)는 이름→프레임 배열. 그릴 때는 `drawFrame(시트, 이름, 프레임, …)`
+- 영웅 동작 선택은 drawHero(): 시점(heroView)·탑다운 여부(cam.h>2.7)·현재 동작(hero.act, playAct로 우선순위 재생)
 - 자르기: scratchpad의 `build_atlas.py`에 각 조각의 상자 좌표가 적혀 있음 → `assets/{hero,monsters,props}.png`(라벨 지운 시트), `assets/bg1~3.png`(배경 3겹, 위쪽 페이드), `assets/atlas.json`(이름→[x,y,w,h])
 - 게임은 `atlas.json`을 fetch한 뒤 `drawSpr(시트, 이름, x, 바닥y, 높이, 좌우반전, 알파)`로 그림. 단위: 높이는 월드 단위×원근 배율(p.s)
 - 땅은 모드7 방식: `buildGround()`가 타일(dirt/borderL/borderR/grass)로 15×4 텍스처를 만들고 `drawGround()`가 화면 한 줄씩 원근 샘플링 (yaw 회전·lane 압축 포함)
