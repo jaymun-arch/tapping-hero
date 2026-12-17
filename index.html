@@ -35,8 +35,18 @@ img{image-rendering:pixelated}
 #panel{display:flex;flex-direction:column;padding:12px;gap:8px;min-height:0;overflow:hidden}
 .plate{display:flex;align-items:center;justify-content:space-between;background:#2a1d2e;border:3px solid var(--edge);padding:6px 10px;font-size:14px;color:var(--parch)}
 .plate b{color:var(--gold);font-weight:400}
-.reel{display:flex;align-items:center;justify-content:center;min-height:58px;padding:8px;overflow:hidden;background:#cfc3b9;border:4px solid var(--edge);box-shadow:inset 0 0 0 3px #e9e1d8,inset 0 -6px 0 #b3a69b;transition:opacity .4s}
+.reel{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px;padding:8px;overflow:hidden;background:#cfc3b9;border:4px solid var(--edge);box-shadow:inset 0 0 0 3px #e9e1d8,inset 0 -6px 0 #b3a69b;transition:opacity .4s}
 .reel.done{opacity:.6}
+/* 난타 vs 패턴: 릴 위 꼬리표 */
+.reel canvas.rcv{position:absolute;inset:0;width:100%;height:100%;display:none}
+.reel .hint{position:relative}
+.reel .tg{position:absolute;right:6px;top:1px;font-size:10px;font-style:normal;letter-spacing:1px;z-index:1}
+.reel .mz{position:absolute;left:6px;top:1px;font-size:10px;font-style:normal;color:#9b1d1d;z-index:1}
+.reel.mash{background:#e7a99c;box-shadow:inset 0 0 0 3px #f3c6bc,inset 0 -6px 0 #c27e70;animation:shake .12s steps(2) infinite}
+@keyframes shake{0%{transform:translateX(-1px)}100%{transform:translateX(1px)}}
+.tierb{display:inline-block;padding:0 6px;margin-right:4px;border:2px solid currentColor;font-size:11px}
+.nexth{font-size:11px;color:var(--dim);margin-top:3px}
+.nexth b{color:var(--ink);font-weight:400}
 .reel .hint{font-size:11px;color:#6d5f58;text-align:center;line-height:1.5}
 .result{min-height:56px;background:#1f1522;border:3px solid var(--edge);padding:7px 10px;font-size:12px;line-height:1.55;color:var(--dim)}
 .result .n{font-size:15px;color:var(--ink)}
@@ -159,7 +169,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
   #panel{position:absolute;left:0;right:0;bottom:0;z-index:2;background:linear-gradient(rgba(26,17,25,0),rgba(26,17,25,.28));border:0;box-shadow:none;padding:8px 0 calc(10px + env(safe-area-inset-bottom));gap:8px;pointer-events:none;overflow:visible}
   #panel>*{pointer-events:auto}
   .plate,.mlist,.pbtns,.power{display:none}
-  .reel{position:fixed;top:46px;left:8px;right:8px;z-index:2;min-height:36px;padding:4px;background:rgba(207,195,185,.82);border-width:3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+  .reel{position:fixed;top:46px;left:8px;right:8px;z-index:2;min-height:50px;padding:4px;background:rgba(207,195,185,.82);border-width:3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
   .reel .hint{font-size:10px}
   .rn b{min-width:20px;height:22px;font-size:11px}
   /* 설명창은 릴 바로 아래(위쪽)로 — 영웅이 보이게 */
@@ -233,6 +243,8 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
       <b>7 · 8 · 4 · 5 · 1 · 2</b> 키 (노트북 U·I·J·K·M·, / 휴대폰 화면 키) — <b>키 하나만 써도 충분해요</b><br>
       버튼판은 <b>1×2 → 2×2 → 3×2</b>: 화면을 좌우로 쓸거나 <b>Space</b>로 바꿉니다. 아래 줄 키일수록 어렵고 위력이 큽니다 (4·5 +15%, 1·2 +30%)<br>
       잠깐 멈출 때까지 두드린 묶음이 <b>지금의 공격</b>이 됩니다<br>
+      <b style="color:#ff8a7a">마구 두드리면(난타)</b> 힘이 흩어져 헛손질만 나요. 박자를 정해 <b>똑같이 다시 치면</b> 진짜 기술이 됩니다<br>
+      재현한 리듬이 길수록 경지가 오릅니다: <b>기본기(4타) → 연계기(6) → 비기(8) → 오의(11) → 궁극기(14)</b>, 최대 16타<br>
       강함을 정하는 건 딱 두 가지<br>
       · <b>독창성</b> — 남들과 다른 나만의 리듬 (탁 탁탁 — 탁)<br>
       · <b>일정함</b> — 그 리듬을 얼마나 똑같이 다시 치는가<br>
@@ -354,7 +366,23 @@ const KEYMAP={Numpad7:'7',Numpad8:'8',Numpad4:'4',Numpad5:'5',Numpad1:'1',Numpad
 const PADS=[{id:'one',label:'1×2',keys:'78'},{id:'two',label:'2×2',keys:'7845'},{id:'three',label:'3×2',keys:'784512'}];
 const KEY_TIER={'7':1,'8':1,'4':1.15,'5':1.15,'1':1.3,'2':1.3};
 const tierMult=keys=>Math.max(1,...keys.map(t=>Math.max(...[...t].map(c=>KEY_TIER[c]||1))));
-const CHORD_MS=60,PHRASE_END=900,MAX_TAPS=12,MATCH=.6;
+const CHORD_MS=60,PHRASE_END=900,MAX_TAPS=16,MATCH=.6;
+/* ---------- 난타 vs 패턴 ----------
+   - 난타: 아주 빠르고 박자가 들쭉날쭉한 묶음. 공격이 흩어지고(거의 피해 없음) 패턴으로 기억하지 않는다
+   - 패턴: 같은 리듬을 다시 치면(재현) 위력이 붙고, 길이에 따라 '경지'가 오른다. 경지마다 위력 배율과 마무리 연출이 커진다 */
+const TIERS=[{min:2,n:'잔기술',col:'#c9b9c9',m:1},{min:4,n:'기본기',col:'#e8f6ff',m:1},{min:6,n:'연계기',col:'#7dff8a',m:1.35},{min:8,n:'비기',col:'#5fe1ff',m:1.8},{min:11,n:'오의',col:'#ffd84a',m:2.5},{min:14,n:'궁극기',col:'#ff7ad9',m:3.4}];
+const tierIdx=n=>{let i=0;TIERS.forEach((t,j)=>{if(n>=t.min)i=j});return i};
+const tierOf=n=>TIERS[tierIdx(n)];
+const nextTier=n=>TIERS.find(t=>t.min>n);
+function mashScore(iv){ // 0~1 (0.55 이상이면 난타)
+  if(iv.length<3)return 0;
+  const mean=iv.reduce((a,b)=>a+b,0)/iv.length,sd=Math.sqrt(iv.reduce((a,b)=>a+(b-mean)**2,0)/iv.length),cv=sd/mean;
+  const fast=clamp((190-mean)/80,0,1),chaos=clamp((cv-.15)/.45,0,1),long=clamp((iv.length-2)/4,0,1);
+  return clamp(fast*(.55+.45*chaos)*(.4+.6*long)*1.25,0,1);
+}
+const MASH=.55;
+let tapLog=[];
+function tapRate(){const n=performance.now();tapLog=tapLog.filter(t=>n-t<600);return tapLog.length} // 0.6초 안에 두드린 수
 const normTok=t=>[...new Set(String(t).split(''))].filter(c=>'124578'.includes(c)).sort().join('');
 
 function rhythmScore(a,b){ // a,b: 간격 배열(ms), 길이 같음
@@ -373,7 +401,7 @@ function originality(keys,iv){
   // 리듬이 가장 큰 몫: 키 하나로도 독창성 높게 나올 수 있음
   return clamp(.2+.52*rhythm+.17*lenF+.08*kv+.03*ch,0,1);
 }
-const motifPower=m=>(12+m.keys.length*9)*m.orig*m.cons*(1+m.lv*.8+m.cond/100)*tierMult(m.keys);
+const motifPower=m=>(12+m.keys.length*9)*m.orig*m.cons*(1+m.lv*.8+m.cond/100)*tierMult(m.keys)*tierOf(m.keys.length).m;
 function battlePower(){return save.motifs.filter(m=>m.n>=2||m.lv).map(motifPower).sort((a,b)=>b-a).slice(0,3).reduce((a,b)=>a+b,0)*10}
 function motifType(keys,iv){
   const fast=iv.filter(x=>x<180).length/iv.length,long=iv.some(x=>x>450),alt=keys.some((k,i)=>i&&k!==keys[i-1]);
@@ -384,7 +412,7 @@ const COLORS=['#5fe1ff','#ffd84a','#ff7ad9','#7dff8a','#ff9a3c','#b98cff'];
 function motifName(m){
   const t=motifType(m.keys,m.iv),s=[...m.iv].sort((x,y)=>x-y);let cls=1;for(let i=1;i<s.length;i++)if(s[i]/s[i-1]>1.4)cls++;
   const beat=['일정박','엇박','변박','난박'][Math.min(3,cls-1)];
-  const NUM=['','일','이','삼','사','오','육','칠','팔','구','십','십일','십이'];
+  const NUM=['','일','이','삼','사','오','육','칠','팔','구','십','십일','십이','십삼','십사','십오','십육'];
   return`${TYPE_LABEL[t]} ${beat} ${NUM[m.keys.length]}연타`;
 }
 // 박자 표기: 간격을 실제 비율로
@@ -751,12 +779,22 @@ function swingTok(tok){const has=c=>tok.includes(c);
 // 한 번 두드릴 때마다 나가는 기본 동작 (약함: 패턴이 진짜 힘)
 function basicAction(tok){
   const has=c=>tok.includes(c),chord=tok.length>1,range=1.6+(has('8')?.8:0);
-  let dmg=(.45+(chord?.2:0))*tierMult([tok]);
+  // 0.6초에 4번 이상(초당 6~7번) 두드리면 힘이 빠진다 (난타 피로)
+  tapLog.push(performance.now());const rate=tapRate(),fat=rate<=3?1:clamp(1-(rate-3)*.22,.1,1);
+  let dmg=(.45+(chord?.2:0))*tierMult([tok])*fat;
+  if(fat<.55&&rate%3===0){texts.push({s:'헛손질',x:cx+rand(-20,20)*HK,y:fy-150*HK,size:12,col:'#b9a9b4',t:0,life:.6})}
   if(has('1'))hero.spin=Math.max(hero.spin,.3);if(has('2')&&hero.jump<=0)hero.jv=1.6;
   swingTok(tok);
   tokFx(tok,0,'#ffffff',.75);hero.tapKey=tapKeyOf(tok);playAct('atk',.3,1);
   const t=targetsIn(range);if(t[0])hurt(t[0],dmg*(t[0].fly&&!has('7')&&!has('2')?.5:1),has('5')?.8:.3);
-  sfx(tokTone(tok),.05,'square',.035,.6);
+  if(fat<.55)sfx(120,.05,'triangle',.04,.7);else sfx(tokTone(tok),.05,'square',.035,.6);
+}
+// 비기 이상 재현: 경지에 따라 커지는 마무리 (비기: 큰 고리, 오의: + 빛기둥·흔들림, 궁극기: + 번쩍임·화면 전체 타격)
+function tierFinisher(ti,col,quality){
+  const d=.35;addFx({k:'ring',x:cx,y:fy,r0:20*HK,r1:W*(.35+ti*.08),col,w:8*HK,life:.55,delay:d});
+  if(ti>=4){for(let i=0;i<7;i++){const b=P((i-3)*.45,0,1.4+i*.35);addFx({k:'beam',x:b.x,y:b.y,w:b.s*.18,col,life:.6,delay:d+i*.05})}setTimeout(()=>run.shake=Math.max(run.shake,9),d*1000)}
+  if(ti>=5){addFx({k:'flash',col:'#ffffff',life:.3,a:.55,delay:d+.1});setTimeout(()=>{if(run&&!run.over&&!run.demo)enemies.forEach(e=>{if(!e.dead&&e.z<9)hurt(e,3+quality*3,1)})},(d+.15)*1000)}
+  setTimeout(()=>[392,523,659,784,1046].slice(0,ti).forEach((f,i)=>setTimeout(()=>sfx(f,.1,'square',.05),i*60)),d*1000);
 }
 // 묶음 공격: 같은 패턴이면 언제나 같은 연출 (패턴에서 씨앗을 뽑음)
 function phraseAttack(keys,iv,power,col,quality){
@@ -829,20 +867,38 @@ function endPhrase(){
   if(keys.length<2){$('pState').textContent='대기';return}
   const orig=originality(keys,iv),now=performance.now();
   const{m,s}=findMotif(keys,iv);
+  const mash=mashScore(iv),T=tierOf(keys.length),ti=tierIdx(keys.length),nx=nextTier(keys.length);
   let html,col,quality,power;
+  if(mash>=MASH&&!(m&&s>=MATCH)){
+    // 난타 → 힘이 흩어짐: 아주 약하고, 기억하지 않는다
+    run.chain=0;run.mashes=(run.mashes||0)+1;
+    const hp=handPos();burst(hp.x,hp.y,16,'#9a8f98',H*.45,H*.6);addFx({k:'ring',x:cx,y:fy-10*HK,r0:10*HK,r1:40*HK,col:'#8a7f88',w:3*HK,life:.3});
+    const t=targetsIn(2);if(t[0])hurt(t[0],.15*Math.sqrt(keys.length),.2);
+    sfx(140,.18,'sawtooth',.05,.5);banner('난타… 힘이 흩어졌다','#b9a9b4',true);
+    $('pResult').innerHTML=`<div class="n" style="color:#ff8a7a">난타 — 힘이 흩어졌어요</div>마구 두드린 ${keys.length}타는 공격이 되지 않아요. <b style="color:#f3e9d2">박자를 정해</b> 천천히, 똑같이 다시 쳐 보세요.`;
+    $('pState').textContent='난타';
+    if(!save.mashTip){save.mashTip=1;toast('마구 두드리기보다 "탁 탁탁 — 탁"처럼 나만의 박자를 정해 반복해 보세요')}
+    run.phrases++;persist();updateHud();return;
+  }
   if(m&&s>=MATCH){
     // 같은 패턴을 다시 쳤다 → 일정함 반영, 응축
+    RL.ghost=m.iv.slice();
     m.n++;m.cons=m.cons*.7+s*.3;m.iv=m.iv.map((v,i)=>Math.round(v*.8+iv[i]*.2));m.orig=originality(m.keys,m.iv);m.last=Date.now();
-    const gain=Math.min(25,26*s*m.orig)/(1+m.lv*.5);m.cond+=gain;
+    const gain=Math.min(25,26*s*m.orig)/(1+m.lv*.5)*(.8+keys.length*.06);m.cond+=gain; // 긴 패턴일수록 빨리 응축
     if(m.cond>=100)potential(m);
     run.chain=now-run.lastGood<3000?run.chain+1:1;run.lastGood=now;run.maxChain=Math.max(run.maxChain,run.chain);
     quality=clamp(s*m.orig+m.lv*.15,0,1.6);col=m.lv?m.color:'#e8f6ff';
-    power=(1+keys.length*.75)*(.4+.6*s)*(.5+m.orig)*(1+.35*m.lv)*(1+.15*(run.chain-1))*tierMult(keys);
+    power=(1+keys.length*.75)*(.4+.6*s)*(.5+m.orig)*(1+.35*m.lv)*(1+.15*(run.chain-1))*tierMult(keys)*T.m;
+    // 기록: 처음 재현한 경지·가장 긴 재현
+    save.tiers=save.tiers||{};if(ti>=2&&!save.tiers[T.n]){save.tiers[T.n]=Date.now();setTimeout(()=>{banner(`새 경지 「${T.n}」 개방!`,T.col);sfx(659,.12);setTimeout(()=>sfx(988,.2),120)},350)}
+    if(keys.length>(save.longest||0)){const first=!save.longest;save.longest=keys.length;if(!first&&keys.length>=5)setTimeout(()=>banner(`최장 재현 갱신 — ${keys.length}타!`,'#ffd84a',true),700)}
+    run.longest=Math.max(run.longest||0,keys.length);
     const nm=m.lv?esc(m.name):'다듬어지는 패턴';
-    html=`<div class="n" style="color:${col}">${nm}${m.lv?' Lv.'+m.lv:''}${run.chain>=2?` <span style="color:#ff9a3c">${run.chain}연속</span>`:''}</div>
+    html=`<div class="n" style="color:${col}"><span class="tierb" style="color:${T.col}">${T.n} ${keys.length}타 ×${T.m}</span>${nm}${m.lv?' Lv.'+m.lv:''}${run.chain>=2?` <span style="color:#ff9a3c">${run.chain}연속</span>`:''}</div>
       <div class="meters"><span>일정함 ${Math.round(s*100)}%</span><div class="cbar cyan"><i style="width:${s*100}%"></i></div>
       <span>독창성 ${Math.round(m.orig*100)}%</span><div class="cbar gold"><i style="width:${m.orig*100}%"></i></div>
-      <span>응축 ${Math.floor(m.cond)}%</span><div class="cbar"><i style="width:${m.cond}%"></i></div></div>`;
+      <span>응축 ${Math.floor(m.cond)}%</span><div class="cbar"><i style="width:${m.cond}%"></i></div></div>`+
+      (nx?`<div class="nexth">${nx.min}타 이상 리듬을 재현하면 <b style="color:${nx.col}">「${nx.n}」</b> 위력 ×${nx.m}</div>`:'<div class="nexth">최고 경지 <b>궁극기</b>에 올랐어요</div>');
     if(run.chain>=2)banner(`${run.chain} 연속!`,'#ff9a3c',true);
     $('pState').textContent=s>=.85?'완벽한 재현':'재현';
     flashRow(m);
@@ -853,11 +909,14 @@ function endPhrase(){
     save.motifs.push(nm);
     if(save.motifs.length>14){save.motifs.sort((a,b)=>(b.lv*1000+b.cond+b.n*3+(b.last>Date.now()-6e4?50:0))-(a.lv*1000+a.cond+a.n*3+(a.last>Date.now()-6e4?50:0)));save.motifs.length=14}
     quality=.15;col='#d8cfe0';power=(1+keys.length*.75)*.3*tierMult(keys);
-    html=`<div class="n" style="color:#c9b9c9">새 패턴 — 아직 엉성해요</div>독창성 ${Math.round(orig*100)}% · 같은 박자로 <b style="color:#f3e9d2">다시 쳐 보세요</b><div class="cbar gold"><i style="width:${orig*100}%"></i></div>`;
+    const boost=((.4+.6*.85)*(.5+orig)*T.m/.3);
+    html=`<div class="n" style="color:#c9b9c9"><span class="tierb" style="color:${T.col}">${T.n} ${keys.length}타</span>새 패턴 — 아직 엉성해요</div>독창성 ${Math.round(orig*100)}% · 같은 박자로 <b style="color:#f3e9d2">다시 치면 위력 약 ${boost.toFixed(1)}배</b><div class="cbar gold"><i style="width:${orig*100}%"></i></div>`+
+      (orig<.4?'<div class="nexth">박자가 단조로워요. <b>긴 쉼과 짧은 연타를 섞으면</b> 독창성이 올라가요</div>':nx&&keys.length<8?`<div class="nexth">더 길게: ${nx.min}타면 <b style="color:${nx.col}">「${nx.n}」</b>(재현 시 ×${nx.m})</div>`:'');
     $('pState').textContent='새 패턴';
   }
   run.phrases++;
   phraseAttack(keys,iv,power,col,quality);
+  if(m&&s>=MATCH&&ti>=3)tierFinisher(ti,T.col,quality);
   $('pResult').innerHTML=html;
   renderPanel();persist();updateHud();
 }
@@ -934,7 +993,7 @@ function frame(now){
   mctx.imageSmoothingEnabled=false;mctx.fillStyle='#1a1119';mctx.fillRect(0,0,cv.width,cv.height);
   const sx=run.shake?Math.round(rand(-run.shake,run.shake))*PX:0,sy=run.shake?Math.round(rand(-run.shake,run.shake))*PX:0;
   mctx.drawImage(lc,sx,sy,W*PX,H*PX);
-  drawTexts(live?raw:0);drawPads(raw);
+  drawTexts(live?raw:0);drawPads(raw);drawReel();
   requestAnimationFrame(frame);
 }
 
@@ -947,10 +1006,63 @@ function renderWave(){const w=run.demo?1:run.wave,st=Math.max(1,w-1);let h='';fo
 let reelClear=null;
 function renderReel(done,keys,iv){
   const el=$('reel');clearTimeout(reelClear);el.classList.toggle('done',!!done);
+  if(!el.querySelector('canvas.rcv'))el.innerHTML='<canvas class="rcv"></canvas><span class="hint"></span><em class="tg"></em><em class="mz"></em>';
   if(!done){keys=cur.map(p=>p.k);iv=cur.slice(1).map((p,i)=>p.t-cur[i].t)}
-  el.innerHTML=keys&&keys.length?rnHTML(keys,iv,'',!done):`<span class="hint">${[...curPad().keys].join(' · ')} 를 두드려 보세요 (키 하나만도 OK)<br>멈추면 그 리듬이 공격이 됩니다</span>`;
+  keys=keys||[];iv=iv||[];
+  const hint=el.querySelector('.hint'),tg=el.querySelector('.tg'),mz=el.querySelector('.mz'),ms=iv.length?mashScore(iv):0,T=tierOf(keys.length);
+  reelSet(keys,iv,done);
+  el.classList.toggle('mash',!done&&ms>=MASH);
+  hint.style.display=keys.length?'none':'';
+  if(!keys.length)hint.innerHTML=`${[...curPad().keys].join(' · ')} 를 두드려 보세요 (키 하나만도 OK)<br>멈추면 그 리듬이 공격이 됩니다`;
+  mz.textContent=!done&&ms>=MASH?'난타 중 — 힘이 흩어져요':'';
+  tg.textContent=keys.length>=2&&!(ms>=MASH&&!done)?`${T.n} ${keys.length}타`:'';
+  tg.style.color=T.col==='#e8f6ff'||T.col==='#c9b9c9'?'#3a2a1a':T.col;tg.style.textShadow='0 1px 0 #3a2a1a';
   if(!done)$('pState').textContent=cur.length?`입력 ${cur.length}`:'대기';
-  if(done)reelClear=setTimeout(()=>{if(!cur.length){el.classList.remove('done');el.innerHTML='<span class="hint">같은 리듬을 다시 쳐서 손끝에 새겨 보세요</span>'}},1600);
+  if(done)reelClear=setTimeout(()=>{if(!cur.length){el.classList.remove('done');reelSet([],[]);tg.textContent='';hint.style.display='';hint.innerHTML='같은 리듬을 다시 쳐서 손끝에 새겨 보세요'}},2200);
+}
+/* ---------- 리듬 타임라인: 두드린 순간을 실제 시간 위치에 찍고, 간격의 폭·턴이 닫히는 지점까지 보여 준다 ----------
+   - 간격 막대 색: 빠름(<0.18초) 파랑 · 보통(<0.4초) 금색 · 쉼(0.4초~) 주황, 위에 초 단위 숫자
+   - 눈금: 0.25초마다 작게, 1초마다 길게
+   - 마지막 탭 뒤: PHRASE_END(0.9초) 동안 차오르는 막대 = 이 턴이 닫히기까지 남은 시간. 끝 표시에 닿으면 공격이 나간다
+   - 기억한 패턴을 재현하면 그 패턴의 원래 박자를 흰 표시(유령)로 겹쳐 보여 준다 */
+const RL={keys:[],ts:[],done:false,ghost:null};
+function reelSet(keys,iv,done){RL.keys=keys||[];RL.ts=[0];(iv||[]).forEach((v,i)=>RL.ts.push(RL.ts[i]+v));RL.done=!!done;RL.ghost=null}
+const GAPCOL=v=>v<180?'#2a9fd0':v<400?'#c98a1c':'#d0602a';
+function drawReel(){
+  const el=$('reel'),cv=el&&el.querySelector('canvas.rcv');if(!cv)return;
+  const n=RL.keys.length;if(!n){if(cv.style.display!=='none')cv.style.display='none';return}
+  cv.style.display='block';
+  const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  const total=RL.ts[n-1],live=!RL.done,el2=live?clamp(performance.now()-curLast,0,PHRASE_END):0;
+  const span=Math.max(total+PHRASE_END,1600),pad=13,padR=24,X=t=>pad+t/span*(w-pad-padR),y=Math.round(h*.6);
+  g.font='9px "Galmuri9","Galmuri11",monospace';g.textAlign='center';g.textBaseline='alphabetic';
+  // 눈금
+  for(let t=0;t<=span;t+=250){const x=Math.round(X(t)),big=t%1000===0;g.fillStyle=big?'rgba(70,55,50,.55)':'rgba(70,55,50,.25)';g.fillRect(x,y+5,1,big?6:3)}
+  g.fillStyle='rgba(70,55,50,.35)';g.fillRect(X(0),y,X(span)-X(0),1);
+  // 턴이 닫히기까지 (마지막 탭 뒤)
+  if(live){const x0=X(total),x1=X(total+PHRASE_END),xe=X(total+el2);
+    g.fillStyle='rgba(42,22,0,.12)';g.fillRect(x0,y-2,x1-x0,4);
+    g.fillStyle=el2>PHRASE_END*.7?'#d04b3a':'#8f5810';g.fillRect(x0,y-2,xe-x0,4);
+    g.fillStyle='#3a2a1a';g.fillRect(Math.round(x1),y-8,2,16);g.textAlign='left';g.fillText('끝',x1+4,y+4);g.textAlign='center'}
+  // 키캡 크기 (가장 좁은 간격에 맞춤) — 간격 숫자는 키캡 사이에 들어갈 때만
+  let minGap=99;for(let i=1;i<n;i++)minGap=Math.min(minGap,X(RL.ts[i])-X(RL.ts[i-1]));
+  const cw=clamp(Math.floor(minGap)-1,11,20),ch=Math.min(18,h-22);
+  // 간격 막대 + 초
+  for(let i=1;i<n;i++){const v=RL.ts[i]-RL.ts[i-1],x0=X(RL.ts[i-1]),x1=X(RL.ts[i]);g.fillStyle=GAPCOL(v);g.fillRect(x0,y-2,Math.max(1,x1-x0),4);
+    const lb=(v/1000).toFixed(2),tw=g.measureText(lb).width;if(x1-x0-cw>=tw+2){g.fillStyle='#3a2a1a';g.fillText(lb,(x0+x1)/2,y-6)}}
+  // 키캡
+  const now=performance.now();
+  for(let i=0;i<n;i++){const k=RL.keys[i],x=Math.round(X(RL.ts[i])),bw=Math.max(cw,k.length>1?cw+6:cw),fresh=live&&i===n-1&&now-curLast<160;
+    g.fillStyle='#1a1119';g.fillRect(x-bw/2-1,y-ch/2-1,bw+2,ch+2);
+    g.fillStyle=fresh?'#f6c844':k.length>1?'#6d4a91':'#58525e';g.fillRect(x-bw/2,y-ch/2,bw,ch);
+    g.fillStyle=fresh?'#2a1600':'#ffffff';g.font=`${Math.max(8,Math.round(cw*.55))}px "Galmuri9","Galmuri11",monospace`;g.textBaseline='middle';g.fillText(k,x,y+1);g.textBaseline='alphabetic';g.font='9px "Galmuri9","Galmuri11",monospace'}
+  // 유령: 기억한 원래 박자 (내 전체 길이에 맞춰) — 키캡 위 흰 화살표. 내 키캡과 어긋난 만큼이 박자 차이
+  if(RL.ghost&&RL.ghost.length===n-1){const gs=RL.ghost.reduce((a,b)=>a+b,0)||1,k=total/gs,ty=y-ch/2-2;let t=0;
+    for(let i=0;i<n;i++){if(i)t+=RL.ghost[i-1]*k;const x=Math.round(X(t));g.fillStyle='#3a2a1a';g.beginPath();g.moveTo(x-5,ty-7);g.lineTo(x+5,ty-7);g.lineTo(x,ty);g.closePath();g.fill();
+      g.fillStyle='#ffffff';g.beginPath();g.moveTo(x-3,ty-6);g.lineTo(x+3,ty-6);g.lineTo(x,ty-2);g.closePath();g.fill()}}
+  if(RL.done){g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over'}
 }
 const ranked=()=>save.motifs.filter(m=>m.n>=2||m.lv).sort((a,b)=>motifPower(b)-motifPower(a));
 function renderPanel(){
@@ -968,7 +1080,7 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';cle
 let skillsBack='title';
 function goTitle(){
   mode='title';run=newRun(true);resetWorld();
-  $('bestTxt').textContent=save.runs?`최고 전투력 ${fmt(save.bestBp||0)} · 최고 기록 ${save.best}m`:'';
+  $('bestTxt').textContent=save.runs?`최고 전투력 ${fmt(save.bestBp||0)} · 최고 기록 ${save.best}m${save.longest?` · 최장 재현 ${save.longest}타 「${tierOf(save.longest).n}」`:''}`:'';
   if(incoming){$('inBanner').hidden=false;$('inBanner').innerHTML=`<b>${esc(incoming.f)}</b>님이 태핑 패턴을 자랑했어요. (전투력 ${fmt(incoming.bp)})<br><button class="btn mini primary" id="goDojo" style="margin-top:6px">태핑 도장에서 겨뤄 보기</button>`;$('goDojo').onclick=openDojo}
   else $('inBanner').hidden=true;
   $('pResult').innerHTML=DEFAULT_RESULT;renderReel(false);renderPanel();renderWave();updateHud();updateVaultBadge();show('title');
@@ -989,7 +1101,7 @@ function memoHTML(m,owner){
 }
 function showResult(){
   mode='result';if(ac)startMusic('title');const top=ranked()[0];
-  $('resStats').innerHTML=[['전투력',fmt(battlePower())],['달린 거리',Math.floor(run.dist)+'m'],['처치',run.kills],['최대 연속',run.maxChain+'연속'],['두드린 패턴',run.phrases+'회'],['포텐 폭발',run.potentials+'회']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
+  $('resStats').innerHTML=[['전투력',fmt(battlePower())],['달린 거리',Math.floor(run.dist)+'m'],['처치',run.kills],['최대 연속',run.maxChain+'연속'],['최장 재현',(run.longest||0)?run.longest+'타 '+tierOf(run.longest).n:'-'],['난타',(run.mashes||0)+'회'],['두드린 패턴',run.phrases+'회'],['포텐 폭발',run.potentials+'회']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
   $('resMemo').innerHTML=top?memoHTML(top,save.name):'<p class="sub">아직 손끝에 새긴 패턴이 없어요. 나만의 리듬을 정해 똑같이 반복해 보세요.</p>';
   const fresh=save.trophies.filter(t=>!t.seen);$('resTro').hidden=!fresh.length;
   if(fresh.length)$('resTro').innerHTML=`🏆 이번에 얻은 전리품 <b>${fresh.length}개</b>: ${fresh.map(t=>`<span style="color:${t.color}">「${esc(t.name)}」 Lv.${t.lv}</span>`).join(' · ')}<br><span class="sub">태핑함에서 시청하고 자랑할 수 있어요</span>`;
