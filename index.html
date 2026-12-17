@@ -111,6 +111,22 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
 .skc .top b{font-weight:400;font-size:15px}
 .meta{font-size:11px;color:var(--dim);line-height:1.6}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* 전리품(태핑함) */
+.vsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.vsum div{background:#1f1522;border:3px solid var(--edge);padding:6px 8px;font-size:11px;color:var(--dim);text-align:center}
+.vsum div b{display:block;font-weight:400;font-size:20px;color:var(--gold)}
+.tro{background:#e9dfc4;color:#3a2a1a;border:4px solid var(--edge);box-shadow:inset 0 0 0 3px #f7f0dc;padding:10px 12px;display:flex;flex-direction:column;gap:7px;position:relative}
+.tro.g2{background:#e4e7ef;box-shadow:inset 0 0 0 3px #f6f8ff}.tro.g3{background:#f3dc8c;box-shadow:inset 0 0 0 3px #fff2bd}.tro.g4{background:#e4cfff;box-shadow:inset 0 0 0 3px #f5ecff}
+.tro .hd{display:flex;align-items:center;gap:8px}
+.tro .badge{flex:none;width:34px;height:34px;display:grid;place-items:center;font-size:18px;background:#3a2a1a;color:#fff;border:3px solid var(--edge);box-shadow:inset 0 -4px 0 rgba(0,0,0,.35)}
+.tro .hd b{font-weight:400;font-size:16px}.tro .hd small{display:block;font-size:11px;color:#6b5a40}
+.tro .pw{margin-left:auto;text-align:right;font-size:10px;color:#8f5810;white-space:nowrap;flex:none}.tro .pw b{display:block;font-size:20px;font-weight:400}
+.tro .beat{font-size:14px;letter-spacing:1px;color:#8f3f1c;white-space:pre}
+.tro .meta{color:#6b5a40}
+.tro .row2 .btn{padding:8px 10px;font-size:13px}
+.tro.new::after{content:'NEW';position:absolute;top:-10px;right:10px;background:#d04b3a;color:#fff;font-size:10px;padding:2px 6px;border:2px solid var(--edge)}
+.vempty{background:#1f1522;border:3px solid var(--edge);padding:12px;font-size:12px;line-height:1.8;color:var(--dim)}
+.vempty b{color:var(--ink);font-weight:400}
 .pips{display:flex;justify-content:center;gap:8px}
 .pips i{width:16px;height:16px;border:3px solid var(--edge);background:#3a2a3d}
 .pips i.on{background:var(--green)}
@@ -121,7 +137,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
 .modal textarea{width:100%;height:84px;font:inherit;font-size:11px;background:#1f1522;color:var(--ink);border:3px solid var(--edge);padding:8px;resize:none}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:40;background:#1f1522;border:3px solid var(--gold);padding:10px 16px;font-size:13px;display:none}
 
-/* 모바일(세로): 길이 화면을 세로로 꽉 채우고, 하단 중앙 74%에 반투명 버튼 (엄지로 치기 쉽게 크게) */
+/* 모바일(세로): 길이 화면을 세로로 꽉 채우고, 하단에 화면 폭 92%의 반투명 버튼 (엄지로 치기 쉽게 넓게) */
 .padbar{display:flex;justify-content:center;align-items:center;gap:6px}
 .padbar .sp{font-size:10px;color:var(--dim);margin-left:4px}
 .padbar button{background:rgba(31,21,34,.6);border:2px solid rgba(255,255,255,.35);color:rgba(255,255,255,.85);font-size:11px;padding:4px 10px}
@@ -146,13 +162,13 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
   .result{margin:0 8px;min-height:0;padding:5px 8px;font-size:11px;background:rgba(31,21,34,.74)}
   .result .n{font-size:13px}
   .padbar .sp{display:none}
-  #panel .kpad{width:74vw;max-width:360px;margin:0 auto;padding:0;gap:12px;background:none;border:0;grid-template-columns:1fr 1fr;grid-template-rows:none}
-  #panel .kpad button{aspect-ratio:1;height:auto;align-items:center;justify-content:center;padding:0;font-size:38px;color:rgba(255,255,255,.92);background:rgba(255,255,255,.17);border:2px solid rgba(255,255,255,.6);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+  #panel .kpad{width:92vw;max-width:440px;margin:0 auto;padding:0;gap:10px;background:none;border:0;grid-template-columns:1fr 1fr;grid-template-rows:none}
+  #panel .kpad button{aspect-ratio:1.25;height:auto;align-items:center;justify-content:center;padding:0;font-size:38px;color:rgba(255,255,255,.92);background:rgba(255,255,255,.17);border:2px solid rgba(255,255,255,.6);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
   #panel .kpad button small{display:none}
   #panel .kpad button.on{background:rgba(255,255,255,.5);transform:translateY(2px);box-shadow:none}
-  #panel .kpad.one button{aspect-ratio:1.15}
+  #panel .kpad.one button{aspect-ratio:1.4}
   #panel .kpad.three{gap:8px}
-  #panel .kpad.three button{aspect-ratio:1.5;font-size:32px}
+  #panel .kpad.three button{aspect-ratio:1.7;font-size:32px}
   #toast{bottom:auto;top:130px;max-width:86vw;text-align:center}
   #dojo .kpad{grid-template-columns:repeat(2,70px);grid-auto-rows:56px;padding:6px;gap:6px}
 }
@@ -205,7 +221,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
     <div class="logo"><small>TAPPING HERO</small><h1>태핑히어로</h1><p>손끝에 남은 리듬이, 나만의 공격이 된다</p></div>
     <div class="inb" id="inBanner" hidden></div>
     <button class="btn primary" id="startBtn">달리기 시작</button>
-    <button class="btn" id="tSkills">기억 카드 · 자랑하기</button>
+    <div class="row2"><button class="btn" id="tSkills">기억 카드</button><button class="btn" id="tVault">🏆 태핑함 <span id="tVaultN"></span></button></div>
     <button class="btn" id="installBtn" hidden>📲 휴대폰에 앱으로 설치</button>
     <div class="how">
       <b>7 · 8 · 4 · 5 · 1 · 2</b> 키 (노트북 U·I·J·K·M·, / 휴대폰 화면 키) — <b>키 하나만 써도 충분해요</b><br>
@@ -225,7 +241,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
   <div class="card px">
     <h2>잠깐 쉬는 중</h2>
     <button class="btn primary" id="resumeBtn">계속 달리기</button>
-    <button class="btn" id="pzSkills">기억 카드 · 자랑</button>
+    <div class="row2"><button class="btn" id="pzSkills">기억 카드</button><button class="btn" id="pzVault">🏆 태핑함</button></div>
     <button class="btn ghost" id="quitBtn">그만두기</button>
   </div>
 </section>
@@ -235,8 +251,9 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
     <h2>쓰러졌다!</h2>
     <div class="stats" id="resStats"></div>
     <div id="resMemo"></div>
+    <div class="inb" id="resTro" hidden></div>
     <button class="btn primary" id="againBtn">다시 달리기</button>
-    <button class="btn" id="resSkills">기억 카드 · 자랑하기</button>
+    <div class="row2"><button class="btn" id="resSkills">기억 카드</button><button class="btn" id="resVault">🏆 태핑함</button></div>
     <button class="btn ghost" id="resHome">처음으로</button>
   </div>
 </section>
@@ -248,6 +265,16 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
     <div id="skList" style="display:flex;flex-direction:column;gap:10px"></div>
     <p class="sub" id="spreadTxt"></p>
     <button class="btn ghost" id="skBack">닫기</button>
+  </div>
+</section>
+
+<section id="vault" class="screen">
+  <div class="card px">
+    <h2>🏆 태핑함 — 나의 전리품</h2>
+    <div class="vsum" id="vaSum"></div>
+    <p class="sub">응축 100%에 닿아 <b style="color:#f3e9d2">포텐 폭발</b>한 패턴은 전리품이 되어 여기 남습니다. 시청하면 그 패턴의 공격을 무대에서 다시 보고, 자랑하면 친구가 도장에서 따라 칠 수 있어요.</p>
+    <div id="vaList" style="display:flex;flex-direction:column;gap:12px"></div>
+    <button class="btn ghost" id="vaBack">닫기</button>
   </div>
 </section>
 
@@ -360,11 +387,25 @@ function rnHTML(keys,iv,cls='',lastNew){
 }
 function beatText(keys,iv){return keys.map((k,i)=>(i?(iv[i-1]<180?'':iv[i-1]<400?' ':'  —  '):'')+(k.length>1?`[${k}]`:k)).join('')}
 
+/* ---------- 전리품: 포텐이 터진(응축 100%) 패턴은 영구 보관 ---------- */
+const GRADES=[null,{n:'동',g:1},{n:'은',g:2},{n:'금',g:3},{n:'금',g:3},{n:'전설',g:4}];
+const gradeOf=lv=>GRADES[Math.min(5,Math.max(1,lv))];
+const trophyPower=t=>(12+t.keys.length*9)*t.orig*t.cons*(1+t.lv*.8)*tierMult(t.keys)*10;
+function addTrophy(m,how){
+  let t=save.trophies.find(x=>x.id===m.id);const now=Date.now();
+  if(!t){t={id:m.id,at:now,how,wave:run&&!run.demo?run.wave:0,plays:0,shares:0,seen:false};save.trophies.push(t)}
+  Object.assign(t,{keys:m.keys.slice(),iv:m.iv.slice(),name:m.name||motifName(m),color:m.color||'#5fe1ff',lv:m.lv,orig:m.orig,cons:m.cons,lineage:(m.lineage||[]).slice(),up:now});
+  t.pow=Math.round(trophyPower(t));
+  if(save.trophies.length>80){save.trophies.sort((a,b)=>b.pow-a.pow);save.trophies.length=80}
+  if(run&&!run.demo)run.trophies=(run.trophies||0)+1;
+  return t;
+}
 /* ---------- 저장 ---------- */
 const SAVE='tappingHero.v4';
 function persist(){try{localStorage.setItem(SAVE,JSON.stringify(save))}catch(e){}}
-function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&Array.isArray(s.motifs))return s}catch(e){}return{name:'',motifs:[],best:0,bestBp:0,runs:0,shared:0,taps:0}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&Array.isArray(s.motifs))return s}catch(e){}return{name:'',motifs:[],trophies:[],best:0,bestBp:0,runs:0,shared:0,taps:0}}
 let save=loadSave();
+if(!Array.isArray(save.trophies))save.trophies=[];
 if(!save.name){save.name='용사'+(1000+Math.random()*9000|0);persist()}
 
 /* ---------- 사운드 ---------- */
@@ -395,7 +436,7 @@ const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function resize(){DPR=Math.min(2,devicePixelRatio||1);const r=cv.getBoundingClientRect();cv.width=Math.max(50,Math.round(r.width*DPR));cv.height=Math.max(50,Math.round(r.height*DPR));
   PX=Math.max(2,Math.round(cv.height/360));W=lc.width=Math.ceil(cv.width/PX);H=lc.height=Math.ceil(cv.height/PX);cx=W/2;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';updateCam(0)}
 function updateCam(dt){
-  if(run.demo){cam.th=1.25;cam.yaw=(cam.yaw+dt*.25)%(Math.PI*2)}
+  if(run.demo){cam.th=1.25;if(!run.watch)cam.yaw=(cam.yaw+dt*.25)%(Math.PI*2)}
   else{const m=MODES[(run.wave-1)%MODES.length];cam.th=m.h+(run.breakT>0?.5:0);cam.base=m.yaw;
     if(cam.orbit>=0){cam.orbit+=dt/cam.orbitDur;if(cam.orbit>=1){cam.orbit=-1;cam.yaw=cam.base}else{const p=cam.orbit,e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;cam.yaw=cam.o0+e*(Math.PI*2+wrapA(cam.base-cam.o0))}}
     else cam.yaw+=wrapA(cam.base-cam.yaw)*Math.min(1,dt*2.5)}
@@ -570,7 +611,9 @@ function banner(s,col,small){if(small)banners=banners.filter(b=>!b.small);banner
 
 /* ---------- 전투 ---------- */
 let mode='title',run=null,enemies=[];
-function newRun(demo){return{demo,time:0,dist:0,scroll:0,speed:demo?3:0,hp:10,maxHp:10,gold:0,kills:0,wave:1,waveKills:0,waveNeed:10,spawned:0,breakT:0,chain:0,maxChain:0,lastGood:0,spawnT:1.5,hitstop:0,over:false,paused:false,shake:0,phrases:0,potentials:0,lastMotif:null}}
+// 예전 저장분: 이미 포텐이 터진 패턴은 전리품으로 옮겨 둔다 (한 번만)
+save.motifs.forEach(m=>{if(m.lv>=1&&!save.trophies.some(t=>t.id===m.id)){const t=addTrophy(m,'potential');t.at=m.last||Date.now();t.seen=true}});
+function newRun(demo){return{demo,trophies:0,time:0,dist:0,scroll:0,speed:demo?3:0,hp:10,maxHp:10,gold:0,kills:0,wave:1,waveKills:0,waveNeed:10,spawned:0,breakT:0,chain:0,maxChain:0,lastGood:0,spawnT:1.5,hitstop:0,over:false,paused:false,shake:0,phrases:0,potentials:0,lastMotif:null}}
 run=newRun(true);
 function resetWorld(){enemies=[];fx=[];parts=[];texts=[];banners=[];cur=[];collected=new Set()}
 function hurt(e,amt,pierce){
@@ -598,12 +641,14 @@ function tokFx(tok,delay,col,scale){
   if(has('1'))addFx({k:'ring',x:cx,y:fy-10*HK,r0:14*HK,r1:r*1.6,col,w:w*.8,life:.3,delay});
   if(has('2')){const t=P(0,.9,1.8);addFx({k:'beam',x:t.x,y:t.y,w:t.s*.18*scale,col,life:.28,delay})}
 }
+function swingTok(tok){const has=c=>tok.includes(c);
+  if(has('5')){swing(-2.6,.9,.18);run.shake=Math.max(run.shake,2)}else if(has('7'))swing(1,-2.5);else if(has('8')){swing(-.4,-.4,.12);hero.lunge=Math.max(hero.lunge,5)}else if(has('4'))swing(.3,1.6);else if(has('2'))swing(1.2,-2.7,.22);}
 // 한 번 두드릴 때마다 나가는 기본 동작 (약함: 패턴이 진짜 힘)
 function basicAction(tok){
   const has=c=>tok.includes(c),chord=tok.length>1,range=1.6+(has('8')?.8:0);
   let dmg=(.45+(chord?.2:0))*tierMult([tok]);
   if(has('1'))hero.spin=Math.max(hero.spin,.3);if(has('2')&&hero.jump<=0)hero.jv=1.6;
-  if(has('5')){swing(-2.6,.9,.18);run.shake=Math.max(run.shake,2)}else if(has('7'))swing(1,-2.5);else if(has('8')){swing(-.4,-.4,.12);hero.lunge=Math.max(hero.lunge,5)}else if(has('4'))swing(.3,1.6);else if(has('2'))swing(1.2,-2.7,.22);
+  swingTok(tok);
   tokFx(tok,0,'#ffffff',.75);
   const t=targetsIn(range);if(t[0])hurt(t[0],dmg*(t[0].fly&&!has('7')&&!has('2')?.5:1),has('5')?.8:.3);
   sfx(tokTone(tok),.05,'square',.035,.6);
@@ -698,7 +743,8 @@ function endPhrase(){
 function potential(m){
   m.lv++;m.cond=0;m.name=motifName(m);m.color=COLORS[hashStr(m.keys.join()+m.lv)%COLORS.length];
   run.potentials++;run.lastMotif=m;startOrbit(1.6);
-  banner('포텐 폭발!','#7dff8a');banner(`「${m.name}」 Lv.${m.lv}`,m.color);
+  const tro=addTrophy(m,'potential');tro.seen=false;
+  banner('포텐 폭발!','#7dff8a');banner(`「${m.name}」 Lv.${m.lv}`,m.color);setTimeout(()=>banner(`🏆 전리품 획득 — 태핑함에 보관`, '#ffd84a',true),900);
   run.shake=12;hero.glow=1.4;hero.glowCol=m.color;
   addFx({k:'flash',col:'#ffffff',life:.35,a:.6});addFx({k:'ring',x:cx,y:fy,r0:20*HK,r1:W*.6,col:m.color,w:10*HK,life:.7});
   for(let i=0;i<5;i++){const b=P((i-2)*.6,0,1.5+i*.4);addFx({k:'beam',x:b.x,y:b.y,w:b.s*.2,col:m.color,life:.7,delay:i*.07})}
@@ -720,7 +766,11 @@ function update(dt){
   if(hero.swT>0)hero.swT-=dt;if(hero.victory>0)hero.victory-=dt;hero.lunge=Math.max(0,hero.lunge-60*dt);if(hero.spin>0)hero.spin-=dt;if(hero.glow>0)hero.glow-=dt;if(hero.flash>0)hero.flash-=dt;
   if(hero.jv||hero.jump>0){hero.jump+=hero.jv*dt;hero.jv-=6*dt;if(hero.jump<=0){hero.jump=0;hero.jv=0}}
   if(run.shake>0)run.shake=Math.max(0,run.shake-30*dt);
-  if(run.demo){run.scroll+=run.speed*dt;return}
+  if(run.demo){run.scroll+=run.speed*dt;
+    if(run.watch){for(const e of enemies){e.anim+=dt*4;if(e.flash>0)e.flash-=dt;if(e.bump>0)e.bump-=dt;if(e.dead){e.deadT+=dt;continue}
+      if(e.vy||e.lift>0){e.lift-=e.vy*dt;e.vy+=19*dt;if(e.lift<=0){e.lift=0;e.vy=0}}if(e.kb>0){e.z+=e.kb*dt;e.kb=Math.max(0,e.kb-20*dt)}}
+      enemies=enemies.filter(e=>!(e.dead&&e.deadT>.5))}
+    return}
   if(run.over){run.speed*=.9;run.scroll+=run.speed*dt;return}
   const blocked=enemies.some(e=>!e.dead&&!e.fly&&e.z<1.15&&e.lift<=0);
   const target=blocked||hero.victory>0?0:3.4*(1+Math.min(run.wave*.06,.5));
@@ -800,7 +850,7 @@ function goTitle(){
   $('bestTxt').textContent=save.runs?`최고 전투력 ${fmt(save.bestBp||0)} · 최고 기록 ${save.best}m`:'';
   if(incoming){$('inBanner').hidden=false;$('inBanner').innerHTML=`<b>${esc(incoming.f)}</b>님이 태핑 패턴을 자랑했어요. (전투력 ${fmt(incoming.bp)})<br><button class="btn mini primary" id="goDojo" style="margin-top:6px">태핑 도장에서 겨뤄 보기</button>`;$('goDojo').onclick=openDojo}
   else $('inBanner').hidden=true;
-  $('pResult').innerHTML=DEFAULT_RESULT;renderReel(false);renderPanel();renderWave();updateHud();show('title');
+  $('pResult').innerHTML=DEFAULT_RESULT;renderReel(false);renderPanel();renderWave();updateHud();updateVaultBadge();show('title');
 }
 function startRun(){
   if(document.activeElement)document.activeElement.blur();
@@ -819,6 +869,8 @@ function showResult(){
   mode='result';const top=ranked()[0];
   $('resStats').innerHTML=[['전투력',fmt(battlePower())],['달린 거리',Math.floor(run.dist)+'m'],['처치',run.kills],['최대 연속',run.maxChain+'연속'],['두드린 패턴',run.phrases+'회'],['포텐 폭발',run.potentials+'회']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
   $('resMemo').innerHTML=top?memoHTML(top,save.name):'<p class="sub">아직 손끝에 새긴 패턴이 없어요. 나만의 리듬을 정해 똑같이 반복해 보세요.</p>';
+  const fresh=save.trophies.filter(t=>!t.seen);$('resTro').hidden=!fresh.length;
+  if(fresh.length)$('resTro').innerHTML=`🏆 이번에 얻은 전리품 <b>${fresh.length}개</b>: ${fresh.map(t=>`<span style="color:${t.color}">「${esc(t.name)}」 Lv.${t.lv}</span>`).join(' · ')}<br><span class="sub">태핑함에서 시청하고 자랑할 수 있어요</span>`;
   show('result');
 }
 function openSkills(from){
@@ -833,14 +885,63 @@ function openSkills(from){
 $('skList').addEventListener('click',e=>{
   const p=e.target.closest('[data-play]'),s=e.target.closest('[data-share]');
   if(p){const m=save.motifs.find(x=>x.id===p.dataset.play),bs=[...p.closest('.row2').previousElementSibling.querySelectorAll('.rn b')];playRhythm(m.keys,m.iv,i=>{bs.forEach(b=>b.classList.remove('lit'));bs[i]&&bs[i].classList.add('lit')},()=>bs.forEach(b=>b.classList.remove('lit')))}
-  if(s)shareMotif(save.motifs.find(x=>x.id===s.dataset.share));
+  if(s){shareFrom='skills';shareMotif(save.motifs.find(x=>x.id===s.dataset.share))}
 });
 $('skBack').onclick=()=>{if(skillsBack==='play')show('pause');else show(skillsBack)};
+
+/* ---------- 태핑함: 전리품 목록 · 시청 · 자랑 ---------- */
+let vaultBack='title';
+function fmtDate(ms){const d=new Date(ms);return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`}
+function openVault(from){
+  vaultBack=from;if(mode==='play'&&!run.over)run.paused=true;
+  const list=[...save.trophies].sort((a,b)=>b.pow-a.pow),inRun=mode==='play'&&!run.over;
+  $('vaSum').innerHTML=`<div>전리품<b>${list.length}</b></div><div>최고 등급<b>${list.length?gradeOf(Math.max(...list.map(t=>t.lv))).n:'-'}</b></div><div>시청 횟수<b>${fmt(list.reduce((a,t)=>a+(t.plays||0),0))}</b></div>`;
+  $('vaList').innerHTML=list.length?list.map(t=>{const g=gradeOf(t.lv);return `<div class="tro g${g.g}${t.seen?'':' new'}" data-id="${t.id}">
+    <div class="hd"><span class="badge" style="color:${t.color}">${g.n}</span><div><b>${esc(t.name)} <span style="color:${t.color};text-shadow:0 1px 0 #3a2a1a">Lv.${t.lv}</span></b><small>${fmtDate(t.at)} 획득${t.wave?` · 웨이브 ${t.wave}`:''}${t.how==='dojo'?' · 전수':''}${t.lineage&&t.lineage.length?' · 원조 '+esc(t.lineage[0]):''}</small></div><div class="pw">패턴 전투력<b>${fmt(t.pow)}</b></div></div>
+    ${rnHTML(t.keys,t.iv,'big')}<div class="beat">${esc(beatText(t.keys,t.iv))}</div>
+    <div class="meta">독창성 ${Math.round(t.orig*100)}% · 일정함 ${Math.round(t.cons*100)}% · ${TYPE_LABEL[motifType(t.keys,t.iv)]} · 시청 ${t.plays||0} · 자랑 ${t.shares||0}</div>
+    <div class="row2"><button class="btn" data-watch="${t.id}" ${inRun?'disabled':''}>▶ 시청</button><button class="btn primary" data-vshare="${t.id}">자랑하기</button></div></div>`}).join('')
+    :'<div class="vempty"><b>아직 전리품이 없어요.</b><br>나만의 리듬을 정해 똑같이 반복하면 응축이 차고, <b>100%에서 포텐 폭발</b>과 함께 첫 전리품이 들어옵니다.<br>친구의 자랑 링크로 도장에서 체득한 패턴도 전리품이 돼요.</div>';
+  if(inRun&&list.length)$('vaList').insertAdjacentHTML('afterbegin','<p class="sub">시청은 달리기가 끝난 뒤에 할 수 있어요.</p>');
+  show('vault');
+  save.trophies.forEach(t=>t.seen=true);persist();updateVaultBadge();
+}
+function updateVaultBadge(){const n=save.trophies.length,fresh=save.trophies.filter(t=>!t.seen).length;$('tVaultN').textContent=n?`(${n}${fresh?' · NEW '+fresh:''})`:''}
+$('vaList').addEventListener('click',e=>{
+  const w=e.target.closest('[data-watch]'),sh=e.target.closest('[data-vshare]');
+  if(w&&!w.disabled)watchTrophy(w.dataset.watch);
+  if(sh){const t=save.trophies.find(x=>x.id===sh.dataset.vshare);if(t){t.shares=(t.shares||0)+1;shareFrom='vault';shareMotif(t)}}
+});
+$('vaBack').onclick=()=>{if(vaultBack==='play')show('pause');else show(vaultBack)};
+// 시청: 무대에 허수아비를 세우고 그 패턴의 박자·공격 연출을 그대로 재생
+let watch=null;
+function watchTrophy(id){
+  const t=save.trophies.find(x=>x.id===id);if(!t||(mode==='play'&&!run.over)||watch)return;
+  if(document.activeElement)document.activeElement.blur();
+  const token=watch={prevRun:run,prevMode:mode};
+  mode='watch';run=newRun(true);run.watch=true;resetWorld();cam.yaw=0;cam.base=0;cam.orbit=-1;cam.h=1.25;hero.victory=0;hero.spin=0;
+  [['slime',-.6,2.3],['slime',.55,2.9],['knight',0,3.7]].forEach(([type,lane,z],i)=>enemies.push({type,z,lane,hp:999,max:999,fly:false,armor:false,spd:0,lift:0,vy:0,kb:0,atkT:99,flash:0,dead:false,deadT:0,bump:0,anim:i*2}));
+  show(null);cur=[];renderReel(false);
+  $('pResult').innerHTML=`<div class="n" style="color:${t.color}">▶ 「${esc(t.name)}」 Lv.${t.lv} 시청 중</div>${esc(beatText(t.keys,t.iv))} · 패턴 전투력 ${fmt(t.pow)}`;$('pState').textContent='시청';
+  banner(`「${t.name}」`,t.color);banner('전리품 시청','#bfe0ff',true);
+  t.plays=(t.plays||0)+1;persist();
+  const quality=clamp(t.cons*t.orig+t.lv*.15,0,1.6),power=(1+t.keys.length*.75)*(.4+.6*t.cons)*(.5+t.orig)*(1+.35*t.lv)*tierMult(t.keys);
+  setTimeout(()=>{if(watch!==token)return;
+    playRhythm(t.keys,t.iv,(i,k)=>{if(watch!==token)return;[...k].forEach(x=>document.querySelectorAll(`[data-k="${x}"]`).forEach(b=>{b.classList.add('on');setTimeout(()=>b.classList.remove('on'),120)}));
+        cur.push({k,t:performance.now()});renderReel(false);$('pState').textContent='시청';swingTok(k);tokFx(k,0,'#ffffff',.75)},
+      ()=>{if(watch!==token)return;renderReel(true,t.keys,t.iv);cur=[];phraseAttack(t.keys,t.iv,power,t.color,quality);hero.glow=1;hero.glowCol=t.color;
+        setTimeout(()=>{if(watch===token)endWatch()},2800)})},800);
+}
+function endWatch(){
+  if(!watch)return;const{prevRun,prevMode}=watch;watch=null;cur=[];clearTimeout(phTimer);
+  run=prevRun;mode=prevMode;resetWorld();$('pResult').innerHTML=DEFAULT_RESULT;renderReel(false);updateHud();
+  openVault(vaultBack);
+}
 
 /* ---------- 자랑 · 전수 ---------- */
 function enc(o){const b=new TextEncoder().encode(JSON.stringify(o));let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const bin=atob(s),b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return JSON.parse(new TextDecoder().decode(b))}
-let shareData=null;
+let shareData=null,shareFrom='skills';
 function shareMotif(m){
   if(!m)return;
   const bp=Math.round(battlePower());
@@ -853,7 +954,7 @@ function shareMotif(m){
 }
 $('mdCopy').onclick=()=>{const u=$('mdText').textContent.split(' 받은 사람은')[0]+'\n'+$('mdUrl').value;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('자랑 문구와 링크를 복사했어요')).catch(()=>{$('mdUrl').select();toast('링크를 선택했어요. 복사해 주세요')})};
 $('mdShare').onclick=()=>{if(navigator.share&&shareData)navigator.share(shareData).catch(()=>{})};
-$('mdClose').onclick=()=>openSkills(skillsBack);
+$('mdClose').onclick=()=>{if(shareFrom==='vault'){shareFrom='skills';openVault(vaultBack)}else openSkills(skillsBack)};
 function readIncoming(){
   const mm=location.hash.match(/^#d=([A-Za-z0-9_-]+)$/);if(!mm)return null;
   try{const o=dec(mm[1]),p=o&&o.p;if(!p)return null;
@@ -898,6 +999,7 @@ function acquire(m){
   const lv=Math.max(1,Math.ceil(m.lv/2));
   if(ex&&s>=MATCH){ex.lv=Math.max(ex.lv,lv);ex.name=ex.name||m.name||motifName(ex);ex.color=m.color;if(!ex.lineage.length&&ex.n<3)ex.lineage=m.lineage}
   else save.motifs.push({id:Date.now()+''+Math.random(),keys:m.keys,iv:m.iv,n:3,cons:.7,orig:originality(m.keys,m.iv),cond:0,lv,name:m.name||motifName(m),color:m.color,lineage:m.lineage,last:Date.now()});
+  {const got=ex&&s>=MATCH?ex:save.motifs[save.motifs.length-1];const t=addTrophy(got,'dojo');t.seen=false;toast('🏆 전수받은 패턴이 태핑함에 들어갔어요')}
   persist();renderPanel();updateHud();
 }
 $('djDone').onclick=()=>{dj.on=false;goTitle()};
@@ -940,11 +1042,13 @@ addEventListener('keydown',e=>{
   if(e.key==='Enter'&&mode==='title'){startRun();return}
   if(e.code==='Space'&&(mode==='play'||mode==='title')){e.preventDefault();if(!e.repeat)cyclePad(1);return}
   const k=KEYMAP[e.code];if(k){e.preventDefault();if(!e.repeat)pressKey(k);return}
+  if(e.key==='Escape'&&mode==='watch'){endWatch();return}
   if((e.key==='Escape'||e.key==='p'||e.key==='P')&&mode==='play')togglePause();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!run.paused)togglePause(true)});
 $('startBtn').onclick=startRun;$('againBtn').onclick=startRun;$('resHome').onclick=goTitle;
 $('resSkills').onclick=()=>openSkills('result');$('tSkills').onclick=()=>openSkills('title');
+$('tVault').onclick=()=>openVault('title');$('resVault').onclick=()=>openVault('result');$('pzVault').onclick=()=>openVault('play');
 $('pSkills').onclick=()=>openSkills(mode==='play'?'play':'title');$('pzSkills').onclick=()=>openSkills('play');
 $('pauseBtn').onclick=()=>togglePause();$('pPause').onclick=()=>togglePause();$('resumeBtn').onclick=()=>togglePause(false);
 $('quitBtn').onclick=()=>{run.paused=false;show(null);gameOver()};
