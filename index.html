@@ -149,27 +149,29 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
   #hud .it{padding:0 6px;font-size:13px;gap:4px}
   #hud .it img{width:15px;height:15px}
   #hud .it.wv{display:none}
-  #stage{position:absolute;inset:0;padding:0;border:0;box-shadow:none;background:#1a1119}
+  /* 무대는 버튼판 위까지만: 버튼이 영웅을 가리지 않는다. --panel-h는 ResizeObserver가 채운다 */
+  #stage{position:absolute;left:0;right:0;top:0;bottom:var(--panel-h,300px);padding:0;border:0;box-shadow:none;background:#1a1119}
   #stage canvas{border:0}
-  #wave{top:92px;font-size:12px;gap:8px;padding:2px 14px}
+  #wave{top:160px;font-size:12px;gap:8px;padding:2px 14px}
   #wave b{font-size:20px}
-  #panel{position:absolute;left:0;right:0;bottom:0;z-index:2;background:none;border:0;box-shadow:none;padding:0 0 calc(12px + env(safe-area-inset-bottom));gap:8px;pointer-events:none;overflow:visible}
+  #panel{position:absolute;left:0;right:0;bottom:0;z-index:2;background:#1a1119;border:0;border-top:3px solid var(--edge);box-shadow:0 -3px 0 #2a1d2e;padding:8px 0 calc(10px + env(safe-area-inset-bottom));gap:8px;pointer-events:none;overflow:visible}
   #panel>*{pointer-events:auto}
   .plate,.mlist,.pbtns,.power{display:none}
   .reel{position:fixed;top:46px;left:8px;right:8px;z-index:2;min-height:36px;padding:4px;background:rgba(207,195,185,.82);border-width:3px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
   .reel .hint{font-size:10px}
   .rn b{min-width:20px;height:22px;font-size:11px}
-  .result{margin:0 8px;min-height:0;padding:5px 8px;font-size:11px;background:rgba(31,21,34,.74)}
+  /* 설명창은 릴 바로 아래(위쪽)로 — 영웅이 보이게 */
+  .result{position:fixed;top:88px;left:8px;right:8px;z-index:2;margin:0;min-height:0;padding:5px 8px;font-size:11px;background:rgba(31,21,34,.78)}
   .result .n{font-size:13px}
   .padbar .sp{display:none}
   #panel .kpad{width:92vw;max-width:440px;margin:0 auto;padding:0;gap:10px;background:none;border:0;grid-template-columns:1fr 1fr;grid-template-rows:none}
-  #panel .kpad button{aspect-ratio:1.25;height:auto;align-items:center;justify-content:center;padding:0;font-size:38px;color:rgba(255,255,255,.92);background:rgba(255,255,255,.17);border:2px solid rgba(255,255,255,.6);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+  #panel .kpad button{aspect-ratio:1.45;height:auto;align-items:center;justify-content:center;padding:0;font-size:38px;color:rgba(255,255,255,.92);background:#3a2f40;border:2px solid rgba(255,255,255,.45);box-shadow:inset 0 -5px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.12)}
   #panel .kpad button small{display:none}
-  #panel .kpad button.on{background:rgba(255,255,255,.5);transform:translateY(2px);box-shadow:none}
-  #panel .kpad.one button{aspect-ratio:1.4}
+  #panel .kpad button.on{background:#7d7690;transform:translateY(2px);box-shadow:none}
+  #panel .kpad.one button{aspect-ratio:1.5}
   #panel .kpad.three{gap:8px}
-  #panel .kpad.three button{aspect-ratio:1.7;font-size:32px}
-  #toast{bottom:auto;top:130px;max-width:86vw;text-align:center}
+  #panel .kpad.three button{aspect-ratio:1.95;font-size:32px}
+  #toast{bottom:auto;top:210px;max-width:86vw;text-align:center}
   #dojo .kpad{grid-template-columns:repeat(2,70px);grid-auto-rows:56px;padding:6px;gap:6px}
 }
 </style>
@@ -1072,6 +1074,9 @@ $('pSkills').onclick=()=>openSkills(mode==='play'?'play':'title');$('pzSkills').
 $('pauseBtn').onclick=()=>togglePause();$('pPause').onclick=()=>togglePause();$('resumeBtn').onclick=()=>togglePause(false);
 $('quitBtn').onclick=()=>{run.paused=false;show(null);gameOver()};
 
+// 버튼판 높이를 --panel-h에 적어 무대가 그 위까지만 차지하게 한다 (세로 모바일). 판이 바뀌면 캔버스도 다시 잰다
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>{document.documentElement.style.setProperty('--panel-h',Math.round($('panel').getBoundingClientRect().height)+'px');resize()});ro.observe($('panel'));ro.observe($('stage'))}
+addEventListener('resize',resize);
 resize();goTitle();if(incoming)openDojo();requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
