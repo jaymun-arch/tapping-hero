@@ -613,17 +613,9 @@ addEventListener('pointerdown',unlockAudio,{capture:true,passive:true});addEvent
 function sfx(f,d=.08,type='square',v=.05,slide=0){try{bus();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f*slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(bus());o.start(t);o.stop(t+d+.02)}catch(e){}}
 const KEYTONE={'7':660,'8':560,'4':440,'5':330,'1':277,'2':233};
 const tokTone=k=>KEYTONE[k[0]]*(k.length>1?1.25:1);
-/* ---------- 배경음악: 외부 파일 없이 Web Audio로 치는 칩튠. 웨이브가 오를수록 빨라진다 ---------- */
+/* ---------- 배경음악: 외부 파일 없이 Web Audio로 합성하는 오케스트라풍. 전투는 웨이브가 오를수록 빨라진다 ---------- */
 const music={on:save.music!==false,mode:null,step:0,nextT:0,timer:null,g:null,noise:null,duck:1};
 const NOTE=s=>440*Math.pow(2,s/12); // s: A4 기준 반음
-// 4마디 진행: Am - F - C - G (베이스 근음, 반음 기준 A2=-24) / 코드 3도(단3=3, 장3=4)
-const PROG=[{r:-24,t:3},{r:-28,t:4},{r:-21,t:4},{r:-26,t:4}];
-// 리드 선율: 16분음표 128칸(8마디), null=쉼, 'x'=앞 음 유지
-const LEAD=[0,'x','x','x',3,'x',7,'x',12,'x','x',10,'x',7,'x','x',  8,'x','x',7,'x',3,'x','x',5,'x',7,'x',8,'x',7,'x',
-            10,'x','x','x',7,'x',3,'x',-2,'x','x','x',3,'x',7,'x',  5,'x',2,'x',5,'x',10,'x','x','x',9,'x',10,'x','x','x',
-            12,'x','x',10,12,'x',15,'x','x','x',12,'x',10,'x',7,'x',  8,'x',12,'x',15,'x','x','x',12,'x',8,'x',7,'x',5,'x',
-            3,'x','x',7,'x',10,'x',12,15,'x','x','x',12,'x',10,'x',  14,'x',12,'x',10,'x',7,'x',9,'x',10,'x',12,'x','x','x'];
-const KICK=new Set([0,6,8,14]),SNARE=new Set([4,12]);
 function musicNode(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(music.g)return;
   music.g=ac.createGain();music.g.gain.value=music.on?.6:0;music.g.connect(bus());
   // 홀 잔향(장중한 테마용): 지수 감쇠 잡음 임펄스
@@ -634,7 +626,7 @@ function mtone(f,t,d,type,v,slideTo){const o=ac.createOscillator(),g=ac.createGa
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(music.g);o.start(t);o.stop(t+d+.02)}
 function mnoise(t,d,v,hp){const src=ac.createBufferSource();src.buffer=music.noise;const f=ac.createBiquadFilter();f.type=hp?'highpass':'bandpass';f.frequency.value=hp||1800;f.Q.value=hp?.7:.9;
   const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(f).connect(g).connect(music.g);src.start(t);src.stop(t+d+.02)}
-function musicBpm(){return music.mode==='battle'?Math.min(178,126+((run&&run.wave||1)-1)*7):music.mode==='epic'?76:92}
+function musicBpm(){return music.mode==='battle'?Math.min(150,112+((run&&run.wave||1)-1)*5):music.mode==='epic'?76:92}
 /* 장중한 판타지 테마 (로그인·타이틀·결과) — 직접 지은 곡. D단조 16마디, 8분음표 칸
    현악 패드 + 하프 아르페지오 + 호른풍 선율 + 팀파니 + 후반 합창·종소리, 홀 잔향 */
 const EPIC_CH=[[-19,3],[-23,4],[-21,4],[-19,3],[-26,3],[-19,3],[-24,4],[-19,3],
@@ -669,23 +661,38 @@ function epicStep(i,t){
     mvoice(NOTE(n),t,d,{type:'triangle',v:.065,att:.07,rel:.4,lp:2600,vib:.007,send:.55});
     mvoice(NOTE(n),t,d,{type:'sawtooth',v:.014,att:.12,rel:.4,lp:1300,det:[-5,5],send:.4})}
 }
-function musicStep(i,t){
-  if(music.mode==='epic')return epicStep(i,t);
-  const bar=Math.floor(i/16)%4,st=i%16,ch=PROG[bar],spb=60/musicBpm()/4,battle=music.mode==='battle',wave=run&&!run.demo?run.wave:1;
-  // 베이스: 8분음표로 근음·옥타브 번갈아
-  if(st%2===0){const up=st%4===2;mtone(NOTE(ch.r+(up?12:0)),t,spb*1.6,battle?'square':'triangle',battle?.055:.05)}
-  // 리드
-  const L=LEAD[i%128];if(L!==null&&L!=='x'){let len=1;while(LEAD[(i+len)%128]==='x')len++;
-    if(battle||Math.floor(i/64)%2===0){mtone(NOTE(L),t,spb*len*.9,'square',battle?.04:.028);mtone(NOTE(L)*1.004,t,spb*len*.9,'square',battle?.018:.012)}}
-  if(!battle)return;
-  // 아르페지오(웨이브 2부터), 16분음표
-  if(wave>=2){const arp=[0,ch.t,7,12][st%4];mtone(NOTE(ch.r+24+arp),t,spb*.8,'square',.016)}
-  // 드럼: 킥·스네어·하이햇 (웨이브 3부터 하이햇 16분)
-  if(KICK.has(st))mtone(150,t,.13,'sine',.5,42);
-  if(SNARE.has(st)){mnoise(t,.12,.22);mtone(190,t,.08,'triangle',.25,120)}
-  if(st%2===0||wave>=3)mnoise(t,st%4===2?.07:.035,st%4===2?.09:.06,7000);
-  // 8마디 끝 필인
-  if(i%128>=124)mnoise(t,.1,.18);
+function musicStep(i,t){if(music.mode==='epic')epicStep(i,t);else battleStep(i,t)}
+/* 전투 테마: 장중한 오케스트라 행진 — 직접 지은 곡. D단조 8마디, 16분음표 칸.
+   현악 스타카토 오스티나토 + 저음 현 + 금관 화음 찌르기 + 팀파니·큰북 + 호른 선율.
+   웨이브가 오를수록 빨라지고 층이 쌓인다: 2 프레임드럼·심벌 / 3 합창 / 4 높은 현 아르페지오·셰이커 */
+const BAT_CH=[[-19,3],[-19,3],[-23,4],[-21,4],[-19,3],[-19,3],[-26,3],[-24,4]];
+const BAT_MEL=[[[5,4],[0,2],[5,2],[8,4],[7,2],[5,2]],[[12,8],[10,4],[8,4]],[[8,4],[5,2],[8,2],[13,6],[12,2]],[[10,8],[7,4],[3,4]],
+  [[5,2],[5,2],[8,4],[12,4],[17,4]],[[15,6],[12,2],[8,4],[12,4]],[[13,4],[12,2],[10,2],[5,4],[10,4]],[[7,4],[4,4],[7,4],[12,4]]];
+const BAT_LEAD=(()=>{const a=[];BAT_MEL.forEach((bar,b)=>{let st=b*16;for(const[n,l]of bar){a[st]=[n,l];st+=l}});return a})();
+function battleStep(i,t){
+  const spb=60/musicBpm()/4,j=i%128,b=Math.floor(j/16),st=j%16,[r,th]=BAT_CH[b],wave=run&&!run.demo?run.wave:1;
+  // 현악 오스티나토(16분)
+  const os=[0,0,7,0,12,0,7,0,0,0,7,0,12,7,th,7][st];
+  mvoice(NOTE(r+os),t,spb*.6,{type:'sawtooth',v:st%4===0?.024:.016,att:.004,rel:.07,lp:1700,det:[-6,6],send:.12});
+  // 저음 현(8분)
+  if(st%2===0)mvoice(NOTE(r-12),t,spb*1.5,{type:'sawtooth',v:.045,att:.01,rel:.12,lp:380});
+  // 금관 화음 찌르기: 첫 박 + 당김음
+  if(st===0||st===10)for(const n of[r+12,r+12+th,r+19])mvoice(NOTE(n),t,spb*(st?2:3.5),{type:'sawtooth',v:.019,att:.015,rel:.25,lp:2300,det:[-5,5],send:.3});
+  // 팀파니·큰북
+  if(st===0||st===8||(wave>=2&&(st===6||st===14))){mtone(NOTE(r-12)*.98,t,.5,'sine',.36,NOTE(r-12)*.8);mtone(110,t,.12,'sine',.32,45)}
+  if(wave>=2&&(st===4||st===12)){mnoise(t,.11,.16);mtone(180,t,.07,'triangle',.2,110)}
+  if(wave>=2&&st===0&&(b===0||b===4))mnoise(t,1.1,.07,6000);                 // 심벌
+  if(wave>=4)mnoise(t,.03,st%2?.025:.04,8000);                                // 셰이커
+  // 합창(웨이브 3부터)
+  if(wave>=3&&st===0)for(const n of[r+24,r+24+th,r+31])mvoice(NOTE(n),t,spb*15,{type:'triangle',v:.01,att:.4,rel:.6,lp:2400,vib:.005,send:.7});
+  // 높은 현 아르페지오(웨이브 4부터)
+  if(wave>=4)mvoice(NOTE(r+24+[0,th,7,12][st%4]),t,spb*.7,{type:'triangle',v:.013,att:.003,rel:.08,lp:4000,send:.2});
+  // 호른 선율
+  const L=BAT_LEAD[j];if(L){const[n,l]=L,d=l*spb*.92;
+    mvoice(NOTE(n),t,d,{type:'triangle',v:.055,att:.03,rel:.2,lp:2600,vib:.006,send:.35});
+    mvoice(NOTE(n),t,d,{type:'sawtooth',v:.016,att:.05,rel:.2,lp:1500,det:[-5,5],send:.3})}
+  // 8마디 끝: 팀파니 롤
+  if(j>=124)mtone(NOTE(r-12),t,.25,'sine',.12+(j-124)*.06,NOTE(r-12)*.9);
 }
 function musicTick(){if(!music.mode||!ac)return;const spb=60/musicBpm()/(music.mode==='epic'?2:4);
   while(music.nextT<ac.currentTime+.25){musicStep(music.step,music.nextT);music.step=(music.step+1)%128;music.nextT+=spb}
