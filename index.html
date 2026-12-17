@@ -30,6 +30,7 @@ img{image-rendering:pixelated}
 #hud .it.wv{color:var(--parch);font-size:17px;border-right:0}
 #hud .sp{flex:1}
 #hud button{background:none;border:0;padding:0 6px;font-size:20px;color:var(--parch)}
+#hud button.off{opacity:.35;text-decoration:line-through}
 
 #panel{display:flex;flex-direction:column;padding:12px;gap:8px;min-height:0;overflow:hidden}
 .plate{display:flex;align-items:center;justify-content:space-between;background:#2a1d2e;border:3px solid var(--edge);padding:6px 10px;font-size:14px;color:var(--parch)}
@@ -187,6 +188,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
     <div class="it"><img id="icSkull" alt=""><span id="hKill">0/10</span></div>
     <div class="it wv" id="hWave">웨이브까지 10 남음</div>
     <div class="sp"></div>
+    <button id="musicBtn" title="음악 켜기/끄기">♪</button>
     <button id="pauseBtn" title="일시정지">Ⅱ</button>
   </header>
 
@@ -244,6 +246,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
     <h2>잠깐 쉬는 중</h2>
     <button class="btn primary" id="resumeBtn">계속 달리기</button>
     <div class="row2"><button class="btn" id="pzSkills">기억 카드</button><button class="btn" id="pzVault">🏆 태핑함</button></div>
+    <button class="btn ghost" id="pzMusic">♪ 음악 끄기</button>
     <button class="btn ghost" id="quitBtn">그만두기</button>
   </div>
 </section>
@@ -415,6 +418,51 @@ let ac=null;
 function sfx(f,d=.08,type='square',v=.05,slide=0){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(40,f*slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 const KEYTONE={'7':660,'8':560,'4':440,'5':330,'1':277,'2':233};
 const tokTone=k=>KEYTONE[k[0]]*(k.length>1?1.25:1);
+/* ---------- 배경음악: 외부 파일 없이 Web Audio로 치는 칩튠. 웨이브가 오를수록 빨라진다 ---------- */
+const music={on:save.music!==false,mode:null,step:0,nextT:0,timer:null,g:null,noise:null,duck:1};
+const NOTE=s=>440*Math.pow(2,s/12); // s: A4 기준 반음
+// 4마디 진행: Am - F - C - G (베이스 근음, 반음 기준 A2=-24) / 코드 3도(단3=3, 장3=4)
+const PROG=[{r:-24,t:3},{r:-28,t:4},{r:-21,t:4},{r:-26,t:4}];
+// 리드 선율: 16분음표 128칸(8마디), null=쉼, 'x'=앞 음 유지
+const LEAD=[0,'x','x','x',3,'x',7,'x',12,'x','x',10,'x',7,'x','x',  8,'x','x',7,'x',3,'x','x',5,'x',7,'x',8,'x',7,'x',
+            10,'x','x','x',7,'x',3,'x',-2,'x','x','x',3,'x',7,'x',  5,'x',2,'x',5,'x',10,'x','x','x',9,'x',10,'x','x','x',
+            12,'x','x',10,12,'x',15,'x','x','x',12,'x',10,'x',7,'x',  8,'x',12,'x',15,'x','x','x',12,'x',8,'x',7,'x',5,'x',
+            3,'x','x',7,'x',10,'x',12,15,'x','x','x',12,'x',10,'x',  14,'x',12,'x',10,'x',7,'x',9,'x',10,'x',12,'x','x','x'];
+const KICK=new Set([0,6,8,14]),SNARE=new Set([4,12]);
+function musicNode(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(music.g)return;
+  music.g=ac.createGain();music.g.gain.value=music.on?.6:0;music.g.connect(ac.destination);
+  const n=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;music.noise=n}
+function mtone(f,t,d,type,v,slideTo){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(music.g);o.start(t);o.stop(t+d+.02)}
+function mnoise(t,d,v,hp){const src=ac.createBufferSource();src.buffer=music.noise;const f=ac.createBiquadFilter();f.type=hp?'highpass':'bandpass';f.frequency.value=hp||1800;f.Q.value=hp?.7:.9;
+  const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(f).connect(g).connect(music.g);src.start(t);src.stop(t+d+.02)}
+function musicBpm(){return music.mode==='battle'?Math.min(178,126+((run&&run.wave||1)-1)*7):92}
+function musicStep(i,t){
+  const bar=Math.floor(i/16)%4,st=i%16,ch=PROG[bar],spb=60/musicBpm()/4,battle=music.mode==='battle',wave=run&&!run.demo?run.wave:1;
+  // 베이스: 8분음표로 근음·옥타브 번갈아
+  if(st%2===0){const up=st%4===2;mtone(NOTE(ch.r+(up?12:0)),t,spb*1.6,battle?'square':'triangle',battle?.055:.05)}
+  // 리드
+  const L=LEAD[i%128];if(L!==null&&L!=='x'){let len=1;while(LEAD[(i+len)%128]==='x')len++;
+    if(battle||Math.floor(i/64)%2===0){mtone(NOTE(L),t,spb*len*.9,'square',battle?.04:.028);mtone(NOTE(L)*1.004,t,spb*len*.9,'square',battle?.018:.012)}}
+  if(!battle)return;
+  // 아르페지오(웨이브 2부터), 16분음표
+  if(wave>=2){const arp=[0,ch.t,7,12][st%4];mtone(NOTE(ch.r+24+arp),t,spb*.8,'square',.016)}
+  // 드럼: 킥·스네어·하이햇 (웨이브 3부터 하이햇 16분)
+  if(KICK.has(st))mtone(150,t,.13,'sine',.5,42);
+  if(SNARE.has(st)){mnoise(t,.12,.22);mtone(190,t,.08,'triangle',.25,120)}
+  if(st%2===0||wave>=3)mnoise(t,st%4===2?.07:.035,st%4===2?.09:.06,7000);
+  // 8마디 끝 필인
+  if(i%128>=124)mnoise(t,.1,.18);
+}
+function musicTick(){if(!music.mode||!ac)return;const spb=60/musicBpm()/4;
+  while(music.nextT<ac.currentTime+.25){musicStep(music.step,music.nextT);music.step=(music.step+1)%128;music.nextT+=spb}
+  music.timer=setTimeout(musicTick,40)}
+function startMusic(mode){try{musicNode();if(ac.state==='suspended')ac.resume();if(music.mode===mode)return;
+  music.mode=mode;music.step=0;music.nextT=ac.currentTime+.06;clearTimeout(music.timer);musicTick()}catch(e){}}
+function stopMusic(){music.mode=null;clearTimeout(music.timer)}
+function musicDuck(on){music.duck=on?.25:1;if(music.g&&music.on){music.g.gain.cancelScheduledValues(ac.currentTime);music.g.gain.setTargetAtTime(.6*music.duck,ac.currentTime,.08)}}
+function setMusic(on){music.on=on;save.music=on;persist();if(music.g){music.g.gain.cancelScheduledValues(ac.currentTime);music.g.gain.setTargetAtTime(on?.6*music.duck:0,ac.currentTime,.05)}
+  $('musicBtn').classList.toggle('off',!on);$('pzMusic').textContent=on?'♪ 음악 끄기':'♪ 음악 켜기';toast(on?'음악 켜짐':'음악 꺼짐')}
 function playRhythm(keys,iv,onStep,done){let t=0;keys.forEach((k,i)=>{if(i)t+=iv[i-1];setTimeout(()=>{sfx(tokTone(k),.09,'square',.05);onStep&&onStep(i,k)},t)});setTimeout(()=>done&&done(),t+400)}
 
 /* ---------- HUD 아이콘 ---------- */
@@ -816,7 +864,7 @@ function update(dt){
 function gameOver(){
   if(run.over)return;run.over=true;run.hp=0;hero.deadT0=run.time;hero.act=null;clearTimeout(phTimer);cur=[];
   save.best=Math.max(save.best||0,Math.floor(run.dist));save.bestBp=Math.max(save.bestBp||0,battlePower());save.runs=(save.runs||0)+1;persist();
-  banner('쓰러졌다…','#ff5b5b');updateHud();setTimeout(showResult,1300);
+  banner('쓰러졌다…','#ff5b5b');updateHud();stopMusic();musicDuck(false);[220,196,175,147].forEach((f,i)=>setTimeout(()=>sfx(f,.22,'triangle',.05),i*160));setTimeout(showResult,1300);
 }
 let lastT=performance.now();
 function frame(now){
@@ -872,14 +920,15 @@ function goTitle(){
   if(incoming){$('inBanner').hidden=false;$('inBanner').innerHTML=`<b>${esc(incoming.f)}</b>님이 태핑 패턴을 자랑했어요. (전투력 ${fmt(incoming.bp)})<br><button class="btn mini primary" id="goDojo" style="margin-top:6px">태핑 도장에서 겨뤄 보기</button>`;$('goDojo').onclick=openDojo}
   else $('inBanner').hidden=true;
   $('pResult').innerHTML=DEFAULT_RESULT;renderReel(false);renderPanel();renderWave();updateHud();updateVaultBadge();show('title');
+  if(ac)startMusic('title');musicDuck(false);
 }
 function startRun(){
   if(document.activeElement)document.activeElement.blur();
   mode='play';run=newRun(false);resetWorld();cam.yaw=0;cam.base=0;cam.orbit=-1;hero.victory=0;banner('웨이브 1','#ffffff');
   $('pResult').innerHTML=DEFAULT_RESULT;renderReel(false);renderPanel();renderWave();updateHud();show(null);
-  sfx(392,.08);setTimeout(()=>sfx(523,.12),90);
+  sfx(392,.08);setTimeout(()=>sfx(523,.12),90);startMusic('battle');musicDuck(false);
 }
-function togglePause(on){if(mode!=='play'||run.over)return;run.paused=on===undefined?!run.paused:on;show(run.paused?'pause':null)}
+function togglePause(on){if(mode!=='play'||run.over)return;run.paused=on===undefined?!run.paused:on;show(run.paused?'pause':null);musicDuck(run.paused)}
 function memoHTML(m,owner){
   return`<div class="memo"><h3 style="color:#3a2a1a">${esc(m.name||'응축 중인 패턴')} <span style="color:${m.color||'#8f5810'};text-shadow:0 1px 0 #3a2a1a">${m.lv?'Lv.'+m.lv:''}</span></h3>
     <div class="bp">${owner?esc(owner)+' · ':''}패턴 전투력 ${fmt(motifPower(m)*10)} · 독창성 ${Math.round(m.orig*100)}% · 일정함 ${Math.round(m.cons*100)}%</div>
@@ -887,7 +936,7 @@ function memoHTML(m,owner){
     <p>손끝으로 기억해 두세요. 책상·무릎·이불 위에서도 이 박자로.<br>(키 사이 간격 = 실제 박자 · [ ] 동시에)</p></div>`;
 }
 function showResult(){
-  mode='result';const top=ranked()[0];
+  mode='result';if(ac)startMusic('title');const top=ranked()[0];
   $('resStats').innerHTML=[['전투력',fmt(battlePower())],['달린 거리',Math.floor(run.dist)+'m'],['처치',run.kills],['최대 연속',run.maxChain+'연속'],['두드린 패턴',run.phrases+'회'],['포텐 폭발',run.potentials+'회']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
   $('resMemo').innerHTML=top?memoHTML(top,save.name):'<p class="sub">아직 손끝에 새긴 패턴이 없어요. 나만의 리듬을 정해 똑같이 반복해 보세요.</p>';
   const fresh=save.trophies.filter(t=>!t.seen);$('resTro').hidden=!fresh.length;
@@ -1067,10 +1116,13 @@ addEventListener('keydown',e=>{
   if((e.key==='Escape'||e.key==='p'||e.key==='P')&&mode==='play')togglePause();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!run.paused)togglePause(true)});
+addEventListener('pointerdown',()=>{if(mode==='title'&&!music.mode)startMusic('title')},{passive:true,once:false});
 $('startBtn').onclick=startRun;$('againBtn').onclick=startRun;$('resHome').onclick=goTitle;
 $('resSkills').onclick=()=>openSkills('result');$('tSkills').onclick=()=>openSkills('title');
 $('tVault').onclick=()=>openVault('title');$('resVault').onclick=()=>openVault('result');$('pzVault').onclick=()=>openVault('play');
 $('pSkills').onclick=()=>openSkills(mode==='play'?'play':'title');$('pzSkills').onclick=()=>openSkills('play');
+$('musicBtn').onclick=()=>setMusic(!music.on);$('pzMusic').onclick=()=>setMusic(!music.on);
+$('musicBtn').classList.toggle('off',!music.on);$('pzMusic').textContent=music.on?'♪ 음악 끄기':'♪ 음악 켜기';
 $('pauseBtn').onclick=()=>togglePause();$('pPause').onclick=()=>togglePause();$('resumeBtn').onclick=()=>togglePause(false);
 $('quitBtn').onclick=()=>{run.paused=false;show(null);gameOver()};
 
