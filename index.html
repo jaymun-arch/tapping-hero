@@ -95,6 +95,41 @@ img{image-rendering:pixelated}
 .btn.mini{padding:5px 8px;font-size:12px}
 .btn:disabled{opacity:.5}
 
+/* 로그인(시작) 화면: 그림 한 장 위에 잘라 낸 조각(숨쉬기·통통)과 캔버스 효과를 겹친다. 좌표는 원본 756×1344 기준 */
+#login{position:fixed;inset:0;z-index:60;overflow:hidden;background:#163436;transition:opacity .5s}
+#login::before{content:'';position:absolute;inset:-30px;background:url(assets/login.jpg) center/cover;filter:blur(16px) brightness(.62)}
+#login.out{opacity:0;pointer-events:none}
+#login.off{display:none}
+.lg-stage{position:absolute;left:50%;top:50%;width:756px;height:1344px;transform-origin:50% 50%;cursor:pointer;overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.6)}
+.lg-stage>img{position:absolute;inset:0;width:756px;height:1344px;display:block;user-select:none;-webkit-user-drag:none}
+.lg-cut{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);background:url(assets/login.jpg) no-repeat;background-size:756px 1344px;background-position:calc(var(--x)*-1) calc(var(--y)*-1);transform-origin:50% 100%;will-change:transform;
+  -webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent);mask-image:radial-gradient(closest-side,#000 72%,transparent)}
+.lg-hero{-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);animation:lgBreath 2.4s ease-in-out infinite alternate}
+.lg-slime{animation:lgBounce 1.15s ease-in-out infinite}
+.lg-imp{transform-origin:50% 50%;animation:lgFlap .55s ease-in-out infinite alternate}
+.lg-ogre{animation:lgBreath2 2.9s ease-in-out infinite alternate}
+.lg-logo{transform-origin:50% 50%;animation:lgLogo 3.6s ease-in-out infinite alternate;-webkit-mask-image:radial-gradient(closest-side,#000 86%,transparent);mask-image:radial-gradient(closest-side,#000 86%,transparent)}
+.lg-shine,.lg-tap{position:absolute;inset:0;-webkit-mask-size:100% 100%;mask-size:100% 100%}
+.lg-shine{-webkit-mask-image:url(assets/login_logo.png);mask-image:url(assets/login_logo.png);background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.9) 50%,transparent 58%) no-repeat;background-size:300% 100%;animation:lgShine 4.2s linear infinite}
+.lg-tap{left:222px;top:892px;right:auto;bottom:auto;width:312px;height:90px;-webkit-mask-image:url(assets/login_tap.png);mask-image:url(assets/login_tap.png);background:#fff6c8;animation:lgPulse 1.3s ease-in-out infinite;pointer-events:none}
+#lgFx{position:absolute;inset:0;width:756px;height:1344px;pointer-events:none}
+.lg-hot{position:absolute;background:transparent;border:0;border-radius:6px;cursor:pointer;font:inherit;padding:0}
+.lg-hot:hover{background:rgba(255,255,255,.12)}
+.lg-hot:active{background:rgba(0,0,0,.22);transform:translateY(2px)}
+.lg-hot:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
+.lg-hot .soon{position:absolute;right:-8px;top:-14px;background:#3a2a52;color:#ffd84a;border:2px solid #ffd84a;font-size:16px;line-height:1;padding:4px 8px;border-radius:12px;pointer-events:none}
+.lg-guest{box-shadow:0 0 0 0 rgba(255,216,74,.0);animation:lgGuest 1.6s ease-in-out infinite}
+.lg-foot{position:absolute;left:0;right:0;top:1256px;bottom:0;background:#163436;color:#a9c4bc;font-size:21px;line-height:1.6;text-align:center;padding-top:10px}
+.lg-foot b{color:#7dff8a;font-weight:400}
+@keyframes lgBreath{to{transform:scale(1.006,1.011)}}
+@keyframes lgBreath2{to{transform:scale(1.01,1.018)}}
+@keyframes lgBounce{0%,100%{transform:scale(1,1)}30%{transform:scale(1.07,1)}60%{transform:scale(1.01,1.11)}80%{transform:scale(1.03,1.03)}}
+@keyframes lgFlap{to{transform:scale(1.06,1.03)}}
+@keyframes lgLogo{to{transform:scale(1.022)}}
+@keyframes lgShine{0%{background-position:120% 0}55%,100%{background-position:-20% 0}}
+@keyframes lgPulse{0%,100%{opacity:0}50%{opacity:.55}}
+@keyframes lgGuest{50%{box-shadow:0 0 0 5px rgba(255,216,74,.55)}}
+@media (prefers-reduced-motion:reduce){.lg-cut,.lg-shine,.lg-tap,.lg-guest{animation:none}}
 .screen{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(26,17,25,.72);overflow:auto}
 .screen.on{display:flex}
 .card{width:min(480px,100%);max-height:100%;overflow:auto;padding:22px 20px;display:flex;flex-direction:column;gap:12px}
@@ -210,6 +245,22 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
 </style>
 </head>
 <body>
+<div id="login">
+  <div class="lg-stage" id="lgStage" role="button" aria-label="화면을 터치하여 시작">
+    <img src="assets/login.jpg" alt="태핑 히어로 — 화면을 터치하여 시작하세요" draggable="false">
+    <div class="lg-cut lg-logo" style="--x:120px;--y:75px;--w:545px;--h:330px"><i class="lg-shine"></i></div>
+    <div class="lg-cut lg-imp" style="--x:592px;--y:458px;--w:150px;--h:122px"></div>
+    <div class="lg-cut lg-ogre" style="--x:505px;--y:568px;--w:205px;--h:246px"></div>
+    <div class="lg-cut lg-hero" style="--x:160px;--y:415px;--w:400px;--h:437px"></div>
+    <div class="lg-cut lg-slime" style="--x:92px;--y:758px;--w:156px;--h:116px"></div>
+    <div class="lg-tap"></div>
+    <canvas id="lgFx" width="378" height="672"></canvas>
+    <button class="lg-hot" id="lgGoogle" style="left:200px;top:1020px;width:356px;height:58px" aria-label="Google로 로그인 (준비 중)"><span class="soon">준비 중</span></button>
+    <button class="lg-hot" id="lgApple" style="left:200px;top:1093px;width:356px;height:58px" aria-label="Apple로 로그인 (준비 중)"><span class="soon">준비 중</span></button>
+    <button class="lg-hot lg-guest" id="lgGuest" style="left:200px;top:1166px;width:356px;height:60px" aria-label="게스트 로그인"></button>
+    <div class="lg-foot">게스트로 시작하면 기록은 <b>이 기기</b>에 저장돼요<br>보스 · 아이템 · 태핑함 · 장비</div>
+  </div>
+</div>
 <div id="app">
   <header id="hud" class="px">
     <div class="lv" id="hLv">1</div>
@@ -527,13 +578,51 @@ const LEAD=[0,'x','x','x',3,'x',7,'x',12,'x','x',10,'x',7,'x','x',  8,'x','x',7,
 const KICK=new Set([0,6,8,14]),SNARE=new Set([4,12]);
 function musicNode(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(music.g)return;
   music.g=ac.createGain();music.g.gain.value=music.on?.6:0;music.g.connect(bus());
+  // 홀 잔향(장중한 테마용): 지수 감쇠 잡음 임펄스
+  try{music.rev=ac.createConvolver();const L=ac.sampleRate*2.6|0,ir=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)}
+    music.rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.5;music.rev.connect(rg).connect(music.g)}catch(e){music.rev=null}
   const n=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;music.noise=n}
 function mtone(f,t,d,type,v,slideTo){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+d);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(music.g);o.start(t);o.stop(t+d+.02)}
 function mnoise(t,d,v,hp){const src=ac.createBufferSource();src.buffer=music.noise;const f=ac.createBiquadFilter();f.type=hp?'highpass':'bandpass';f.frequency.value=hp||1800;f.Q.value=hp?.7:.9;
   const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(f).connect(g).connect(music.g);src.start(t);src.stop(t+d+.02)}
-function musicBpm(){return music.mode==='battle'?Math.min(178,126+((run&&run.wave||1)-1)*7):92}
+function musicBpm(){return music.mode==='battle'?Math.min(178,126+((run&&run.wave||1)-1)*7):music.mode==='epic'?76:92}
+/* 장중한 판타지 테마 (로그인·타이틀·결과) — 직접 지은 곡. D단조 16마디, 8분음표 칸
+   현악 패드 + 하프 아르페지오 + 호른풍 선율 + 팀파니 + 후반 합창·종소리, 홀 잔향 */
+const EPIC_CH=[[-19,3],[-23,4],[-21,4],[-19,3],[-26,3],[-19,3],[-24,4],[-19,3],
+               [-23,4],[-28,4],[-21,4],[-19,3],[-26,3],[-23,4],[-24,4],[-24,4]]; // [근음(D3=-19), 3도]
+const EPIC_MEL=[[[0,4],[5,2],[7,2]],[[8,6],[7,1],[5,1]],[[7,4],[3,2],[-2,2]],[[0,8]],
+  [[1,2],[5,2],[10,4]],[[8,3],[7,1],[5,2],[0,2]],[[7,2],[4,2],[7,2],[12,2]],[[5,8]],
+  [[13,4],[12,2],[10,2]],[[12,6],[10,1],[8,1]],[[10,4],[7,2],[3,2]],[[8,4],[7,2],[5,2]],
+  [[5,2],[10,2],[13,4]],[[13,3],[12,1],[10,2],[8,2]],[[7,4],[4,2],[7,2]],[[12,8]]];
+const EPIC_LEAD=(()=>{const a=[];EPIC_MEL.forEach((bar,b)=>{let st=b*8;for(const[n,l]of bar){a[st]=[n,l];st+=l}});return a})();
+function mvoice(f,t,d,o){const g=ac.createGain(),fl=ac.createBiquadFilter(),att=o.att||.01,rel=o.rel||.3,hold=t+Math.max(att,d),end=hold+rel+.05;
+  fl.type='lowpass';fl.frequency.value=o.lp||3000;fl.Q.value=.5;
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(o.v,t+att);g.gain.setValueAtTime(o.v,hold);g.gain.exponentialRampToValueAtTime(.0001,hold+rel);
+  fl.connect(g);g.connect(music.g);if(o.send&&music.rev){const sg=ac.createGain();sg.gain.value=o.send;g.connect(sg);sg.connect(music.rev)}
+  for(const dt of(o.det||[0])){const os=ac.createOscillator();os.type=o.type||'sawtooth';os.frequency.value=f;os.detune.value=dt;
+    if(o.vib){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5.2;lg.gain.value=f*o.vib;l.connect(lg).connect(os.frequency);l.start(t+.15);l.stop(end)}
+    os.connect(fl);os.start(t);os.stop(end)}}
+function epicStep(i,t){
+  const spb=60/76/2,b=Math.floor(i/8)%16,st=i%8,[r,th]=EPIC_CH[b],barLen=spb*8,late=b>=8;
+  if(st===0){
+    for(const n of[r+7,r+12,r+12+th])mvoice(NOTE(n),t,barLen*.96,{type:'sawtooth',v:.02,att:.7,rel:1.3,lp:1100,det:[-8,8],send:.55}); // 현악
+    mvoice(NOTE(r-12),t,barLen*.9,{type:'sawtooth',v:.05,att:.08,rel:.7,lp:320});                                                     // 베이스
+    if(late){for(const n of[r+24,r+24+th,r+31])mvoice(NOTE(n),t,barLen*.9,{type:'triangle',v:.011,att:1,rel:1.4,lp:2200,vib:.005,send:.8}); // 합창
+      mvoice(NOTE(r+36),t,.1,{type:'sine',v:.03,att:.005,rel:1.6,send:.8})}                                                            // 종
+    mtone(NOTE(r-12)*.98,t,1.2,'sine',.32,NOTE(r-12)*.84);                                                                             // 팀파니
+  }
+  if(st===6&&b%2===1)mtone(NOTE(r-5),t,.8,'sine',.14,NOTE(r-5)*.85);
+  if((b===7||b===15)&&st>=4)for(const h of[0,spb/2])mtone(NOTE(r-12),t+h,.35,'sine',.08+(st-4)*.05,NOTE(r-12)*.9);               // 팀파니 롤
+  // 하프: 오르내리는 아르페지오
+  const arp=[0,7,12,12+th,19,12+th,12,7][st];mvoice(NOTE(r+12+arp),t,spb*2.5,{type:'triangle',v:.028,att:.004,rel:.9,lp:4200,send:.45});
+  // 선율: 호른풍(삼각파+약한 톱니파 겹침, 비브라토)
+  const L=EPIC_LEAD[i%128];if(L){const[n,l]=L,d=l*spb*.96;
+    mvoice(NOTE(n),t,d,{type:'triangle',v:.065,att:.07,rel:.4,lp:2600,vib:.007,send:.55});
+    mvoice(NOTE(n),t,d,{type:'sawtooth',v:.014,att:.12,rel:.4,lp:1300,det:[-5,5],send:.4})}
+}
 function musicStep(i,t){
+  if(music.mode==='epic')return epicStep(i,t);
   const bar=Math.floor(i/16)%4,st=i%16,ch=PROG[bar],spb=60/musicBpm()/4,battle=music.mode==='battle',wave=run&&!run.demo?run.wave:1;
   // 베이스: 8분음표로 근음·옥타브 번갈아
   if(st%2===0){const up=st%4===2;mtone(NOTE(ch.r+(up?12:0)),t,spb*1.6,battle?'square':'triangle',battle?.055:.05)}
@@ -550,7 +639,7 @@ function musicStep(i,t){
   // 8마디 끝 필인
   if(i%128>=124)mnoise(t,.1,.18);
 }
-function musicTick(){if(!music.mode||!ac)return;const spb=60/musicBpm()/4;
+function musicTick(){if(!music.mode||!ac)return;const spb=60/musicBpm()/(music.mode==='epic'?2:4);
   while(music.nextT<ac.currentTime+.25){musicStep(music.step,music.nextT);music.step=(music.step+1)%128;music.nextT+=spb}
   music.timer=setTimeout(musicTick,40)}
 function startMusic(mode){try{musicNode();if(ac.state==='suspended')ac.resume();if(music.mode===mode)return;
@@ -1175,7 +1264,7 @@ function goTitle(){
   if(incoming){$('inBanner').hidden=false;$('inBanner').innerHTML=`<b>${esc(incoming.f)}</b>님이 태핑 패턴을 자랑했어요. (전투력 ${fmt(incoming.bp)})<br><button class="btn mini primary" id="goDojo" style="margin-top:6px">태핑 도장에서 겨뤄 보기</button>`;$('goDojo').onclick=openDojo}
   else $('inBanner').hidden=true;
   $('pResult').innerHTML=DEFAULT_RESULT;renderReel(false);renderPanel();renderWave();updateHud();updateVaultBadge();updateInvBadge();$('boss').hidden=true;show('title');
-  if(ac)startMusic('title');musicDuck(false);
+  if(ac)startMusic('epic');musicDuck(false);
 }
 function startRun(){
   if(document.activeElement)document.activeElement.blur();
@@ -1191,7 +1280,7 @@ function memoHTML(m,owner){
     <p>손끝으로 기억해 두세요. 책상·무릎·이불 위에서도 이 박자로.<br>(키 사이 간격 = 실제 박자 · [ ] 동시에)</p></div>`;
 }
 function showResult(){
-  mode='result';if(ac)startMusic('title');const top=ranked()[0];
+  mode='result';if(ac)startMusic('epic');const top=ranked()[0];
   $('resStats').innerHTML=[['전투력',fmt(battlePower())],['달린 거리',Math.floor(run.dist)+'m'],['처치',run.kills],['최대 연속',run.maxChain+'연속'],['최장 재현',(run.longest||0)?run.longest+'타 '+tierOf(run.longest).n:'-'],['난타',(run.mashes||0)+'회'],['두드린 패턴',run.phrases+'회'],['포텐 폭발',run.potentials+'회']].map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');
   $('resMemo').innerHTML=top?memoHTML(top,save.name):'<p class="sub">아직 손끝에 새긴 패턴이 없어요. 나만의 리듬을 정해 똑같이 반복해 보세요.</p>';
   $('resItems').hidden=!run.items.length;$('boss').hidden=true;
@@ -1394,7 +1483,52 @@ addEventListener('keydown',e=>{
   if((e.key==='Escape'||e.key==='p'||e.key==='P')&&mode==='play')togglePause();
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='play'&&!run.paused)togglePause(true)});
-addEventListener('pointerdown',()=>{if(mode==='title'&&!music.mode)startMusic('title')},{passive:true,once:false});
+addEventListener('pointerdown',()=>{if(mode==='title'&&!music.mode)startMusic('epic')},{passive:true,once:false});
+
+/* ---------- 로그인(시작) 화면 ---------- */
+const LG={on:true,last:0,parts:[],birdT:3,ring:0};
+const LG_SPARK=[[228,100,0],[527,97,1.3],[622,123,2.1],[130,245,.7],[560,330,1.8],[205,352,2.6],[178,322,.4],[452,458,1.1],[553,437,2.4],[566,492,.2],[468,520,1.7],[175,938,.9],[618,812,2.2],[110,1005,1.5],[700,845,.5]];
+function lgFit(){const k=Math.min(innerHeight/1344,innerWidth/430);$('lgStage').style.transform=`translate(-50%,-50%) scale(${k})`}
+function lgStar(x,y,s,a){const c=$('lgFx').getContext('2d');c.globalAlpha=a;c.fillStyle='#fffbe0';c.beginPath();c.moveTo(x,y-s);c.lineTo(x+s*.22,y);c.lineTo(x,y+s);c.lineTo(x-s*.22,y);c.closePath();c.fill();
+  c.beginPath();c.moveTo(x-s,y);c.lineTo(x,y+s*.22);c.lineTo(x+s,y);c.lineTo(x,y-s*.22);c.closePath();c.fill();c.globalAlpha=1}
+function lgFrame(ts){
+  if(!LG.on)return;requestAnimationFrame(lgFrame);
+  const t=ts/1000,dt=Math.min(.05,(ts-(LG.last||ts))/1000);LG.last=ts;
+  const c=$('lgFx').getContext('2d');c.setTransform(.5,0,0,.5,0,0);c.clearRect(0,0,756,1344);
+  // 햇살: 왼쪽 위에서 비스듬히, 천천히 일렁임
+  c.globalCompositeOperation='lighter';
+  const rg=c.createRadialGradient(-40,-40,0,-40,-40,820);rg.addColorStop(0,'rgba(255,248,210,.2)');rg.addColorStop(1,'rgba(255,248,210,0)');c.fillStyle=rg;
+  for(let i=0;i<5;i++){const a=.5+i*.13+Math.sin(t*.25+i)*.025,w=.022+.014*Math.sin(t*.6+i*2);c.globalAlpha=.5+.5*Math.sin(t*.7+i*1.7);
+    c.beginPath();c.moveTo(-40,-40);c.lineTo(-40+Math.cos(a-w)*900,-40+Math.sin(a-w)*900);c.lineTo(-40+Math.cos(a+w)*900,-40+Math.sin(a+w)*900);c.fill()}
+  c.globalAlpha=1;
+  // 창끝 빛 + 손가락 톡 물결
+  const sp=c.createRadialGradient(500,468,0,500,468,70);sp.addColorStop(0,`rgba(255,240,170,${.28+.16*Math.sin(t*3)})`);sp.addColorStop(1,'rgba(255,240,170,0)');c.fillStyle=sp;c.fillRect(420,390,160,160);
+  for(const off of[0,.6]){const p=((t+off)%1.2)/1.2;c.strokeStyle=`rgba(255,226,120,${(1-p)*.8})`;c.lineWidth=4*(1-p)+1;c.beginPath();c.arc(524,514,8+p*42,0,Math.PI*2);c.stroke()}
+  // 반짝이
+  for(const[x,y,ph]of LG_SPARK){const v=Math.max(0,Math.sin(t*1.8+ph*2.4));if(v>.05)lgStar(x,y,4+v*v*v*13,.35+v*.65)}
+  // 입자: 나뭇잎·꽃가루·금화 반짝
+  if(Math.random()<dt*1.6)LG.parts.push({k:'leaf',x:600+Math.random()*150,y:380+Math.random()*180,vx:-18-Math.random()*30,vy:22+Math.random()*18,ph:Math.random()*6,life:7});
+  if(Math.random()<dt*3)LG.parts.push({k:'pollen',x:Math.random()*756,y:640+Math.random()*560,vx:6,vy:-10-Math.random()*14,ph:Math.random()*6,life:6});
+  if(Math.random()<dt*2.2){const L=Math.random()<.6;LG.parts.push({k:'coin',x:L?70+Math.random()*90:650+Math.random()*70,y:L?968:792,vx:(Math.random()-.5)*50,vy:-120-Math.random()*90,life:.9})}
+  c.globalCompositeOperation='source-over';
+  for(const q of LG.parts){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;
+    if(q.k==='leaf'){q.x+=Math.sin(t*2+q.ph)*.6;const a=Math.min(1,q.life);c.globalAlpha=a;c.fillStyle=(q.ph>3?'#5fae3a':'#86c94a');c.save();c.translate(q.x,q.y);c.rotate(Math.sin(t*3+q.ph));c.fillRect(-6,-3,12,6);c.fillStyle='#3d7d2a';c.fillRect(-6,-1,12,2);c.restore()}
+    else if(q.k==='pollen'){q.x+=Math.sin(t+q.ph)*.4;c.globalCompositeOperation='lighter';c.globalAlpha=Math.min(1,q.life/2)*(.5+.5*Math.sin(t*4+q.ph));c.fillStyle='#fff3a0';c.fillRect(q.x-2,q.y-2,4,4);c.globalCompositeOperation='source-over'}
+    else{q.vy+=320*dt;c.globalAlpha=Math.min(1,q.life*2);c.fillStyle='#ffd84a';c.fillRect(q.x-4,q.y-4,8,8);c.fillStyle='#fff6c8';c.fillRect(q.x-4,q.y-4,3,3)}}
+  c.globalAlpha=1;LG.parts=LG.parts.filter(q=>q.life>0&&q.y<1360&&q.x>-20);
+  // 새 두 마리가 하늘을 가로지른다
+  LG.birdT-=dt;if(LG.birdT<=0){LG.birdT=9+Math.random()*6;LG.parts.push({k:'bird',x:-30,y:30+Math.random()*30,vx:70,vy:-3,life:13,ph:0},{k:'bird',x:-75,y:52+Math.random()*20,vx:70,vy:-3,life:13,ph:1.7})}
+  c.strokeStyle='#33465e';c.lineWidth=3;
+  for(const q of LG.parts)if(q.k==='bird'){const f=Math.sin(t*9+q.ph)*7;c.beginPath();c.moveTo(q.x-12,q.y-f);c.lineTo(q.x,q.y);c.lineTo(q.x+12,q.y-f);c.stroke()}
+}
+function lgEnter(){
+  if(!LG.on)return;LG.on=false;if(!music.mode)startMusic('epic');sfx(523,.08);setTimeout(()=>sfx(784,.14),90);
+  $('login').classList.add('out');setTimeout(()=>$('login').classList.add('off'),520);
+}
+$('lgStage').addEventListener('click',e=>{if(e.target.closest('#lgGoogle,#lgApple'))return;lgEnter()});
+for(const[id,n]of[['lgGoogle','Google'],['lgApple','Apple']])$(id).onclick=()=>{if(!music.mode)startMusic('epic');sfx(330,.06);toast(`${n} 로그인은 준비 중이에요 — 지금은 게스트로 시작해 주세요 (기록은 이 기기에 저장)`)};
+addEventListener('keydown',e=>{if(!LG.on)return;if(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'){e.preventDefault();e.stopImmediatePropagation();lgEnter()}else e.stopImmediatePropagation()},true);
+addEventListener('resize',lgFit);lgFit();requestAnimationFrame(lgFrame);
 $('startBtn').onclick=startRun;$('againBtn').onclick=startRun;$('resHome').onclick=goTitle;
 $('resSkills').onclick=()=>openSkills('result');$('tSkills').onclick=()=>openSkills('title');
 $('tInv').onclick=()=>openInv('title');$('resInv').onclick=()=>openInv('result');$('pzInv').onclick=()=>openInv('play');
