@@ -165,13 +165,14 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
   .result{position:fixed;top:88px;left:8px;right:8px;z-index:2;margin:0;min-height:0;padding:5px 8px;font-size:11px;background:rgba(31,21,34,.78)}
   .result .n{font-size:13px}
   .padbar .sp{display:none}
-  #panel .kpad{width:92vw;max-width:440px;margin:0 auto;padding:0;gap:10px;background:none;border:0;grid-template-columns:1fr 1fr;grid-template-rows:none}
-  #panel .kpad button{aspect-ratio:1.45;height:auto;align-items:center;justify-content:center;padding:0;font-size:38px;color:rgba(255,255,255,.92);background:#3a2f40;border:2px solid rgba(255,255,255,.45);box-shadow:inset 0 -5px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.12)}
+  /* 버튼판 높이는 판(1×2·2×2·3×2)과 상관없이 고정: 줄 수만 그 안에서 나눈다 → 무대 비율이 안 바뀐다 */
+  #panel .kpad{--pad-h:clamp(180px,32vh,300px);width:92vw;max-width:440px;height:var(--pad-h);margin:0 auto;padding:0;gap:10px;background:none;border:0;grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:1fr}
+  #panel .kpad button{aspect-ratio:auto;height:auto;min-height:0;align-items:center;justify-content:center;padding:0;font-size:38px;color:rgba(255,255,255,.92);background:#3a2f40;border:2px solid rgba(255,255,255,.45);box-shadow:inset 0 -5px 0 rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.12)}
   #panel .kpad button small{display:none}
   #panel .kpad button.on{background:#7d7690;transform:translateY(2px);box-shadow:none}
-  #panel .kpad.one button{aspect-ratio:1.5}
+  #panel .kpad.one button{font-size:44px}
   #panel .kpad.three{gap:8px}
-  #panel .kpad.three button{aspect-ratio:1.95;font-size:32px}
+  #panel .kpad.three button{font-size:32px}
   #toast{bottom:auto;top:210px;max-width:86vw;text-align:center}
   #dojo .kpad{grid-template-columns:repeat(2,70px);grid-auto-rows:56px;padding:6px;gap:6px}
 }
