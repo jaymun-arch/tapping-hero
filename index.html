@@ -200,6 +200,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
     <div class="inb" id="inBanner" hidden></div>
     <button class="btn primary" id="startBtn">달리기 시작</button>
     <button class="btn" id="tSkills">기억 카드 · 자랑하기</button>
+    <button class="btn" id="installBtn" hidden>📲 휴대폰에 앱으로 설치</button>
     <div class="how">
       <b>7 · 8 · 4 · 5</b> 키 (노트북 U·I·J·K / 휴대폰 화면 키) — <b>키 하나만 써도 충분해요</b><br>
       잠깐 멈출 때까지 두드린 묶음이 <b>지금의 공격</b>이 됩니다<br>
@@ -262,6 +263,15 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
       </div>
     </div>
     <div class="row2"><button class="btn" id="djDemo">♪ 시범 듣기</button><button class="btn ghost" id="djDone">달리러 가기</button></div>
+  </div>
+</section>
+
+<section id="install" class="screen">
+  <div class="card px">
+    <h2>앱으로 설치하기</h2>
+    <div class="how" id="installHow"></div>
+    <p class="sub">설치하면 주소창 없이 전체 화면으로 열리고, 한 번 연 뒤에는 인터넷이 없어도 실행됩니다.</p>
+    <button class="btn ghost" id="installClose">닫기</button>
   </div>
 </section>
 
@@ -869,6 +879,23 @@ function acquire(m){
   persist();renderPanel();updateHud();
 }
 $('djDone').onclick=()=>{dj.on=false;goTitle()};
+
+/* ---------- 앱 설치 안내 ---------- */
+let deferredInstall=null;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+function showInstallBtn(){$('installBtn').hidden=isStandalone()}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;showInstallBtn()});
+addEventListener('appinstalled',()=>{deferredInstall=null;$('installBtn').hidden=true;toast('설치됐어요! 홈 화면에서 열어 주세요')});
+$('installBtn').onclick=async()=>{
+  if(deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;return}
+  $('installHow').innerHTML=isIOS()
+    ?'<b>아이폰 · 아이패드 (Safari)</b><br>1. 화면 아래 <b>공유</b> 버튼(네모에 화살표)을 누릅니다<br>2. 목록에서 <b>홈 화면에 추가</b>를 고릅니다<br>3. 오른쪽 위 <b>추가</b>를 누르면 끝!<br><br>※ 카카오톡·인스타그램 안에서 열었다면 먼저 <b>Safari로 열기</b>를 해 주세요'
+    :'<b>안드로이드 (Chrome)</b><br>1. 오른쪽 위 <b>⋮</b> 메뉴를 누릅니다<br>2. <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 고릅니다<br>3. <b>설치</b>를 누르면 끝!<br><br><b>삼성 인터넷</b>은 아래 메뉴 ≡ → <b>현재 페이지 추가</b> → <b>홈 화면</b><br>※ 카카오톡 안에서 열었다면 먼저 <b>다른 브라우저로 열기</b>를 해 주세요';
+  show('install');
+};
+$('installClose').onclick=()=>show('title');
+showInstallBtn();
 
 /* ---------- 버튼 배치(1×2 / 2×2) ---------- */
 function applyPad(){const one=save.pad==='one';$('kpad').classList.toggle('one',one);document.querySelectorAll('#padbar button').forEach(b=>b.classList.toggle('sel',(b.dataset.pad==='one')===one))}
