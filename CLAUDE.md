@@ -95,6 +95,12 @@
 - `python3 assets/src/make_heroes.py` → `assets/heroes/{m,f}_{sword,spear,bow}.png` 6장. Pillow로 직접 그리는 픽셀아트(로그인 그림의 파란 투구·망토 주인공). 칸 80×80, 5열×4행: 0–3 대기 · 4–9 달리기 · 10–15 공격(13 = 타격 순간, 무기별 빛) · 16–19 승리. 여자는 긴 머리·속눈썹·장미색 망토·긴 치마단. 미리보기 `assets/src/heroes_x3.png`, `heroes_atk.gif`.
 - `drawHero`는 `heroImg()`(= `save.hero`의 성별·무기)로 그린다. 피격은 뒤로 밀림, 패배는 회전, 회전기는 좌우 뒤집기. 옛 주인공 시트(h4dir·hact·hair)는 더 이상 받지 않는다(파일은 남아 있음).
 - `save.hero={sex,wp}` — 처음 로그인하면 캐릭터 고르기(`#chara`)가 뜨고, 타이틀의 "캐릭터" 버튼으로 바꾼다. 선택 카드에서 그 무기의 공격 동작이 미리 돈다.
+- **남자+창은 사용자가 준 AI 시트 4장**을 쓴다 (`isX()`, 2026-12-18 "학습해"). 원본 `assets/src/{skills,special,aerial8,rot16}.png`(투명 배경 + 검은 글씨 라벨) → `python3 assets/src/build_hero_sheets.py` → `assets/hero/*.png`(균일 칸, 255색 팔레트) + `atlas.json`의 `heroX.{시트}`(`cell`·`cols`·`rows` 이름→줄·`foot` 발밑 여백·`h0` 첫 프레임 키). 시트마다 그린 크기가 달라서 `drawX`가 `h0` 중앙값으로 키를 맞춘다.
+  - 달리기·대기: `rot16` — 카메라 각도로 16방향 중 하나(뒤 d00 → 오른쪽 d04 → 앞 d08 → 왼쪽 d12). 회전기는 16방향을 휙 돈다. 항공뷰(`cam.h>2.7`)는 `aerial8`.
+  - 패턴 기술 `xSkill(모양, 재현 경지)`: 찌르기 rush = lunge → 비기 phantom → 오의 lightning · 회전 spin = tornado → 비기 dual · 내려찍기 smash = cleave → 비기 quake → 궁극기 meteor · 솟구침 rise = jumpslam → 비기 airdash. 10프레임 .9초.
+  - 단타 = lunge 일부, 막음 = shield, 포텐·웨이브 클리어 = awaken, 패배 = 앞모습 회전, 평가 화면 = pickup → awaken(`#evHero`), 캐릭터 고르기 카드 = 16방향 회전 → 기술.
+  - 추출 함정: 글씨 줄 판정이 작은 rot16의 얼굴선까지 지웠고, "색 픽셀에서 7px 밖" 규칙이 무채색 창끝을 지웠다 → rot16은 왼쪽 라벨 띠(x<230)와 오른쪽 아래 별 워터마크만 지운다.
+  - 여자·검·활도 같은 화풍의 시트를 받으면 `SPEC`에 넣고 `isX` 조건만 넓히면 된다.
 - `WEAPONS`: 검(사거리 −.5, 단타 ×1.3, 패턴 ×1.15, 초승달 베기) · 창(기준, 던지는 창) · 활(사거리 +3, 단타 ×.8, 패턴 ×.9, 나는 적도 온전히 맞힘, 화살 / 위로 치는 패턴은 화살 비). 연출은 `basicAction`과 `phraseAttack`의 무기 분기.
 
 ## 몰입(황홀경) · 항공뷰 · 음악 연동

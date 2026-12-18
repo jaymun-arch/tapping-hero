@@ -161,6 +161,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
 .eval .gsub{text-align:center;font-size:14px}
 .evrows{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:13px;background:#1f1522;border:3px solid var(--edge);padding:8px 10px}
 .evrows span:nth-child(even){text-align:right;color:#f3e9d2}
+#evHero{display:block;margin:0 auto 2px;width:120px;height:96px;image-rendering:pixelated}#evHero[hidden]{display:none}
 .treasure{display:flex;flex-direction:column;gap:6px;background:#2a1d33;border:3px solid var(--edge);padding:8px 10px;min-height:56px}
 .treasure .chest{font-size:30px;text-align:center;animation:chestShake .25s 3}
 .treasure .tr{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.4;animation:trPop .4s both}
@@ -411,6 +412,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
     <div class="grade" id="evGrade">S</div>
     <div class="gsub" id="evSub"></div>
     <div class="evrows" id="evRows"></div>
+    <canvas id="evHero" width="120" height="96" hidden></canvas>
     <div class="treasure" id="evTre"></div>
     <p class="sub" id="evNext"></p>
     <button class="btn primary" id="evalGo">계속 달리기</button>
@@ -823,7 +825,7 @@ function fillO(col,lw){ctx.fillStyle=col;ctx.fill();ctx.lineWidth=lw;ctx.strokeS
 
 /* ---------- 그림 자산 (스프라이트 시트) ---------- */
 const IMG={};let atlas=null,ready=false;
-fetch('assets/atlas.json').then(r=>r.json()).then(a=>{atlas=a;return Promise.all(['heroes/m_sword','heroes/m_spear','heroes/m_bow','heroes/f_sword','heroes/f_spear','heroes/f_bow','h6','monsters','props','bg1','bg2','bg3'].map(n=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src='assets/'+n+'.png';IMG[n]=im})))}).then(()=>{buildGround();ready=true}).catch(()=>{});
+fetch('assets/atlas.json').then(r=>r.json()).then(a=>{atlas=a;return Promise.all(['heroes/m_sword','heroes/m_spear','heroes/m_bow','heroes/f_sword','heroes/f_spear','heroes/f_bow','hero/skills','hero/special','hero/aerial8','hero/rot16','h6','monsters','props','bg1','bg2','bg3'].map(n=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src='assets/'+n+'.png';IMG[n]=im})))}).then(()=>{buildGround();ready=true}).catch(()=>{});
 // 시트의 한 조각을 바닥 중앙 기준(x, baseY)으로 높이 h에 맞춰 그림. 그린 너비를 돌려줌
 function drawSpr(sheet,name,x,baseY,h,flip,alpha){if(!ready)return 0;return drawBox(IMG[sheet],atlas[sheet][name],x,baseY,h,flip,alpha)}
 // 프레임 배열(애니메이션)에서 i번째 그리기
@@ -947,7 +949,38 @@ const heroLift=()=>hero.jump*F/CAM+hero.lunge*HK*2;
 function heroView(){const a=wrapA(cam.yaw),d=Math.abs(a)*180/Math.PI;return{v:d<22.5?'back':d<67.5?'b34':d<112.5?'side':'front',flip:a>0.01&&d<150,a,d}}
 function handPos(){const{flip,v}=heroView();return{x:cx+(flip&&v!=='back'?-1:1)*24*HK,y:fy-heroLift()-55*HK}}
 // 동작 재생: 우선순위가 같거나 높으면 끼어듦 (탭 공격 1 < 패턴 공격 2 < 피격 3)
-function playAct(name,dur,pri){const c=hero.act;if(c&&c.pri>pri&&run.time-c.t0<c.dur)return;hero.act={name,t0:run.time,dur,pri}}
+function playAct(name,dur,pri){const c=hero.act;if(c&&c.pri>pri&&run.time-c.t0<c.dur)return null;return hero.act={name,t0:run.time,dur,pri}}
+/* ---------- 남자+창 주인공: 사용자가 그려 준 동작 시트 (assets/hero/*.png, atlas.heroX) ----------
+   rot16 = 16방향(카메라가 돌면 몸이 도는 쪽이 바뀐다) · aerial8 = 위에서 본 8방향 달리기 · skills/special = 기술·특수 동작 (10프레임) */
+const xReady=sh=>atlas&&atlas.heroX&&IMG['hero/'+sh]&&IMG['hero/'+sh].width>0;
+const isX=(c=heroCfg())=>c.sex==='m'&&c.wp==='spear'&&xReady('rot16')&&xReady('skills')&&xReady('special')&&xReady('aerial8');
+function xMed(sh){const M=atlas.heroX[sh];if(!M.med){const a=M.h0.slice().sort((x,y)=>x-y);M.med=a[a.length>>1]}return M.med}
+// 시트 한 칸을 (x,y)=발 위치에 키 T로 그린다 — 시트마다 그린 크기가 달라서 캐릭터 키로 맞춘다
+function drawX(c,sh,row,f,x,y,T,fl,rot){const M=atlas.heroX[sh],ri=typeof row==='string'?M.rows[row]:row,[cw,ch]=M.cell,k=T/xMed(sh);
+  c.save();c.translate(x,y+M.foot[ri]*k);if(rot)c.rotate(rot);if(fl)c.scale(-1,1);c.drawImage(IMG['hero/'+sh],(f%M.cols)*cw,ri*ch,cw,ch,-cw*k/2,-ch*k,cw*k,ch*k);c.restore()}
+// 패턴 모양 × 재현 경지 → 기술 (같은 패턴이면 언제나 같은 기술 · 경지가 오를수록 큰 기술)
+function xSkill(type,ti){
+  if(type==='rush')return ti>=4?['skills','lightning']:ti>=3?['skills','phantom']:['special','lunge'];
+  if(type==='spin')return ti>=3?['skills','dual']:['skills','tornado'];
+  if(type==='smash')return ti>=5?['skills','meteor']:ti>=3?['skills','quake']:['skills','cleave'];
+  return ti>=3?['skills','airdash']:['special','jumpslam'];
+}
+const AER8=['n','ne','e','se','s','sw','w','nw'];
+function drawHeroX(act,now,running,base,T,alpha,fl0){
+  const{a}=heroView(),d16=((Math.round(-a/(Math.PI/8))%16)+16)%16;
+  let sh='rot16',row=d16,f=0,rot=0,ox=0,fl=false;
+  if(run.over){row=8;rot=Math.min(1,(now-hero.deadT0)*2.5)*Math.PI/2}
+  else if(act&&act.name==='hurt'){f=1;ox=-Math.sin(Math.min(1,(now-act.t0)/act.dur)*Math.PI)*8*HK}
+  else if(act&&(act.sk||act.name==='atk'||act.name==='block')){const p=Math.min(.999,(now-act.t0)/act.dur);fl=fl0;
+    if(act.sk){[sh,row]=act.sk;f=Math.floor(p*10)}
+    else if(act.name==='atk'){sh='special';row='lunge';f=2+Math.floor(p*6)}      // 단타: 짧게 찌르기
+    else{sh='special';row='shield';f=3+Math.floor(p*6)}}                        // 막음: 방패
+  else if(hero.victory>0){const el=cam.orbitDur-hero.victory;sh='special';row='awaken';f=Math.min(9,Math.floor(el/cam.orbitDur*13))} // 포텐·웨이브 클리어: 각성
+  else if(hero.spin>0)row=(d16+Math.floor(now*40))%16;                          // 회전: 16방향을 휙 돈다
+  else if(cam.h>2.7){sh='aerial8';row=AER8[((Math.round(-a/(Math.PI/4))%8)+8)%8];f=running?Math.floor(hero.runT*13)%10:0} // 항공뷰
+  else f=running?Math.floor(hero.runT*(run.chain>=2?13:10))%8:0;
+  ctx.globalAlpha=alpha;drawX(ctx,sh,row,f,cx+ox,base,T,fl,rot);ctx.globalAlpha=1;
+}
 const ACT_OF={rush:'thrust',spin:'swing',smash:'jump',rise:'throw'};
 // 키마다 다른 한 번 치기 동작 (옆·3/4·앞 시점). [행, 칸] 목록. 뒤쫓기·탑다운 시점은 기존 시트를 쓴다
 /* ---------- 캐릭터·무기: 남·여 × 검·창·활. 무기가 사거리·위력·타격 연출을 바꾼다 ---------- */
@@ -982,11 +1015,12 @@ function drawHero(){
   if(run.over){f=11;rot=Math.min(1,(now-hero.deadT0)*2.5)*Math.PI/2}
   else if(hero.victory>0)f=16+Math.floor(now*8)%4;
   else if(act&&act.name==='hurt'){f=11;ox=-Math.sin(Math.min(1,(now-act.t0)/act.dur)*Math.PI)*8*HK}
-  else if(act){const p=(now-act.t0)/act.dur;f=10+Math.min(5,Math.floor(p*6));if(p<.5&&f<12)f=12}
+  else if(act&&act.name!=='block'){const p=(now-act.t0)/act.dur;f=10+Math.min(5,Math.floor(p*6));if(p<.5&&f<12)f=12}
   else if(running)f=4+Math.floor(hero.runT*(run.chain>=2?15:12))%6;
   else f=Math.floor(now*4)%4;
-  if(hero.spin>0)fl=Math.floor(now*16)%2?!fl:fl;                       // 회전: 좌우로 휙휙
   const alpha=hero.flash>0&&Math.floor(hero.flash*20)%2?.35:1,im=heroImg(),bh=hh*1.2;
+  if(isX()){drawHeroX(act,now,running,base,bh*54/80,alpha,fl);return}
+  if(hero.spin>0)fl=Math.floor(now*16)%2?!fl:fl;                       // 회전: 좌우로 휙휙
   if(im&&im.width){ctx.save();ctx.globalAlpha=alpha;ctx.translate(cx+(fl?-ox:ox),base+bh*5/80);if(rot)ctx.rotate(fl?-rot:rot);if(fl)ctx.scale(-1,1);
     ctx.drawImage(im,(f%5)*80,(f/5|0)*80,80,80,-bh/2,-bh,bh,bh);ctx.restore()}
   else{ctx.fillStyle='#e08a2a';ctx.fillRect(cx-hh*.15,base-hh,hh*.3,hh)}
@@ -1104,7 +1138,7 @@ function phraseAttack(keys,iv,power,col,quality){
   if(type==='spin'){hero.spin=.4;for(let i=0;i<Math.max(1,blades/2|0);i++)addFx({k:'ring',x:cx,y:fy-10*HK,r0:20*HK,r1:(P(M,0,0).x-cx)*(1+i*.25),col,w:5*HK*scale,life:.38,delay:d+i*.07})}
   if(type==='smash'){const g=P(0,0,1.4);for(let i=0;i<Math.max(1,blades/2|0);i++)addFx({k:'ring',x:g.x,y:g.y,r0:10*HK,r1:g.s*(1.2+i*.5),col,w:6*HK*scale,life:.4,delay:d+i*.06});addFx({k:'flash',col,life:.15,a:.15*quality,delay:d});setTimeout(()=>run.shake=4+quality*6,d*1000);swing(-2.7,1.1,.22)}
   if(type==='rise'){for(let i=0;i<Math.max(1,blades/2|0);i++){const b=P((R()-.5)*1.4,0,1.2+R()*1.5);addFx({k:'beam',x:b.x,y:b.y,w:b.s*.25*scale,col,life:.4,delay:d+i*.06})}hero.jv=1.4;swing(1.2,-2.7,.22)}
-  hero.glow=.2+quality*.4;hero.glowCol=col;playAct(ACT_OF[type],.65,2);
+  hero.glow=.2+quality*.4;hero.glowCol=col;{const A=playAct(ACT_OF[type],.65,2);if(A&&isX()){A.sk=xSkill(type,run&&run.lastRep?run.lastRep.ti:-1);A.dur=.9}}
   if(wp==='spear'&&type==='rise'&&cam.h<=2.7){const hp=handPos(),t=P(0,.7,3.2);addFx({k:'spear',x1:hp.x,y1:hp.y,x2:clamp(t.x,W*.1,W*.9),y2:clamp(t.y,H*.12,hp.y-H*.05),h0:70*HK,h1:18*HK,col,life:.34,delay:.22})}
   const tg=targetsIn(M),src={k:'pattern',ti:run&&run.lastRep?run.lastRep.ti:-1};
   // 무기별 타격 연출: 검=적을 가르는 초승달 베기 / 활=화살(위로 치면 하늘에서 화살 비) / 창=찌르기·던지기(기본 연출)
@@ -1300,13 +1334,17 @@ function showEval(wave,w,G,got){
   $('evRows').innerHTML=rows.map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('');
   $('evTre').innerHTML='<div class="chest">🎁</div>';
   $('evNext').innerHTML=nx?`다음: <b style="color:${nx.col}">${nx.min}타 이상</b>을 똑같이 재현하면 「${nx.n}」 — 더 좋은 보물 · 등급이 높을수록 무기가 잘 나와요`:'최고 경지! 일정함과 연속을 더 올리면 SS 보물';
-  show('evalS');[392,494,587].forEach((f,i)=>setTimeout(()=>sfx(f,.1,'square',.04),i*90));
+  evHeroGo();show('evalS');[392,494,587].forEach((f,i)=>setTimeout(()=>sfx(f,.1,'square',.04),i*90));
   setTimeout(()=>{
     $('evTre').innerHTML=got.length?got.map((it,i)=>`<div class="tr" style="animation-delay:${i*.25}s"><img src="${iconFor(it)}" alt=""><div><span style="color:${RAR[it.rar].col}">${RAR[it.rar].n} · ${esc(it.name)}</span><small>${SLOTS[it.slot].n} · ${statTxt(it)}</small></div></div>`).join('')
       :`<div class="tr"><div style="font-size:26px">📦</div><div>빈 상자…<small>${w.reps?'운이 없었어요. 등급을 올리면 반드시 보물이 나와요':'리듬을 재현해야 보물을 받아요'}</small></div></div>`;
     if(got.length){const top=Math.max(...got.map(x=>x.rar));[523,659,784,1046,1318].slice(0,2+top).forEach((f,i)=>setTimeout(()=>sfx(f,.13,'square',.05),i*90))}else sfx(200,.12,'triangle',.04)
   },800);
 }
+// 평가 화면: 남자+창이면 보물을 줍는 동작 → 각성 포즈
+let evRaf=0;function evHeroGo(){const c=$('evHero');c.hidden=!isX();cancelAnimationFrame(evRaf);if(c.hidden)return;const t0=performance.now(),x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const step=ts=>{if(!$('evalS').classList.contains('on')&&ts-t0>300)return;evRaf=requestAnimationFrame(step);const e=(ts-t0)/1000;x.clearRect(0,0,120,96);
+    if(e<1.1)drawX(x,'special','pickup',Math.min(9,Math.floor(e/1.1*10)),60,92,64);else drawX(x,'special','awaken',Math.min(9,6+Math.floor((e-1.1)*5)%4),60,92,64)};evRaf=requestAnimationFrame(step)}
 $('evalGo').onclick=()=>{show('none');if(run)run.paused=false;sfx(523,.06)};
 function spawnEnemy(){
   const w=run.wave,pool=['slime','slime','slime'];if(w>=2)pool.push('knight');if(w>=3)pool.push('bat','bat');if(w>=4)pool.push('knight');if(w>=5)pool.push('bat');
@@ -1342,7 +1380,7 @@ function update(dt){
     if(e.kb>0){e.z+=e.kb*dt;e.kb=Math.max(0,e.kb-20*dt);continue}
     const tz=e.boss?1.5:e.fly?.8:1;
     if(e.z>tz)e.z=Math.max(tz,e.z-(run.speed+e.spd)*dt);
-    else if(e.lift<=0){e.atkT-=dt;if(e.atkT<=0){const A=e.atk||T.atk;e.atkT=e.boss?1.7:1.3;e.bump=.15;e.gloat=.75;if(!run.demo&&Math.random()*100<gear().block){texts.push({s:'막음!',x:cx,y:fy-120*HK,size:16,col:'#bfe0ff',t:0,life:.8});sfx(900,.06,'square',.05);sfx(600,.08,'triangle',.06);burst(cx,fy-60*HK,8,'#bfe0ff',H*.4)}else{run.hp-=A;tranceAdd(-.12);hero.flash=.4;run.shake=5;run.chain=0;playAct('hurt',.6,3);
+    else if(e.lift<=0){e.atkT-=dt;if(e.atkT<=0){const A=e.atk||T.atk;e.atkT=e.boss?1.7:1.3;e.bump=.15;e.gloat=.75;if(!run.demo&&Math.random()*100<gear().block){texts.push({s:'막음!',x:cx,y:fy-120*HK,size:16,col:'#bfe0ff',t:0,life:.8});playAct('block',.45,3);sfx(900,.06,'square',.05);sfx(600,.08,'triangle',.06);burst(cx,fy-60*HK,8,'#bfe0ff',H*.4)}else{run.hp-=A;tranceAdd(-.12);hero.flash=.4;run.shake=5;run.chain=0;playAct('hurt',.6,3);
       texts.push({s:'-'+A+'❤',x:cx,y:fy-120*HK,size:16,col:'#ff5b5b',t:0,life:.8});sfx(90,.18,'sawtooth',.07,.6);updateHud();if(run.hp<=0)gameOver()}}}
   }
   enemies=enemies.filter(e=>!(e.dead&&e.deadT>1.1)&&e.z>-1.5);
@@ -1793,7 +1831,10 @@ function charaAnim(ts){
   if(!$('chara').classList.contains('on'))return;charaRaf=requestAnimationFrame(charaAnim);
   const k=Math.floor(ts/110);
   document.querySelectorAll('#wpList .wp').forEach(b=>{const c=b.querySelector('canvas'),x=c.getContext('2d'),im=heroImg({sex:charaSel.sex,wp:b.dataset.wp});x.clearRect(0,0,80,80);if(!im||!im.width)return;
-    const on=b.dataset.wp===charaSel.wp,f=on?CHARA_SEQ[k%CHARA_SEQ.length]:Math.floor(ts/250)%4;x.imageSmoothingEnabled=false;x.drawImage(im,(f%5)*80,(f/5|0)*80,80,80,0,0,80,80)});
+    const on=b.dataset.wp===charaSel.wp;x.imageSmoothingEnabled=false;
+    if(isX({sex:charaSel.sex,wp:b.dataset.wp})){const q=k%(on?46:16);if(!on||q<16)drawX(x,'rot16',on?q:6,on?q%8:Math.floor(ts/250)%8,40,77,52);
+      else{const[sh,row]=q<26?['skills','tornado']:q<36?['special','lunge']:['skills','lightning'];drawX(x,sh,row,(q-16)%10,40,77,52)}return}
+    const f=on?CHARA_SEQ[k%CHARA_SEQ.length]:Math.floor(ts/250)%4;x.imageSmoothingEnabled=false;x.drawImage(im,(f%5)*80,(f/5|0)*80,80,80,0,0,80,80)});
 }
 $('chara').addEventListener('click',e=>{const sb=e.target.closest('[data-sex]'),wb=e.target.closest('[data-wp]');
   if(sb){charaSel.sex=sb.dataset.sex;sfx(600,.05);renderChara()}
