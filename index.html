@@ -161,6 +161,10 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
 .row3 .btn{padding:10px 4px}
 /* 보스 체력 막대 */
 #boss{position:absolute;top:64px;left:50%;transform:translateX(-50%);width:min(72%,440px);z-index:2;pointer-events:none;text-align:center;background:rgba(26,17,25,.55);padding:3px 8px 4px;border-radius:4px}
+#trance{position:absolute;right:8px;top:34%;width:12px;height:26%;background:rgba(26,17,25,.6);border:2px solid var(--edge);z-index:2;pointer-events:none}
+#trance i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ffffff,#ffd84a 40%,#ff7ab0)}
+#trance b{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-weight:400;font-size:10px;white-space:nowrap;color:#f3e9d2;text-shadow:0 1px 0 #000}
+#trance.hi{box-shadow:0 0 10px #ffd84a}
 #boss b{display:block;font-weight:400;font-size:14px;color:#ffdede;text-shadow:0 2px 0 #1a1119,0 0 6px #ff3b3b}
 #boss .bb{height:12px;margin-top:3px;background:#2a1d2e;border:3px solid var(--edge);position:relative;overflow:hidden}
 #boss .bb i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#9b1d1d,#ff5b5b);transition:width .15s}
@@ -299,6 +303,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
 
   <section id="stage">
     <canvas id="game"></canvas>
+    <div id="trance" hidden><i id="tranceFill"></i><b>몰입</b></div>
     <div id="boss" hidden><b id="bossName"></b><div class="bb"><i id="bossHp"></i></div><small>단타는 잘 안 통해요 · 패턴으로 잡을수록 아이템 확률↑</small></div>
     <div id="wave"></div>
   </section>
@@ -617,7 +622,7 @@ const tokTone=k=>KEYTONE[k[0]]*(k.length>1?1.25:1);
 const music={on:save.music!==false,mode:null,step:0,nextT:0,timer:null,g:null,noise:null,duck:1};
 const NOTE=s=>440*Math.pow(2,s/12); // s: A4 기준 반음
 function musicNode(){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(music.g)return;
-  music.g=ac.createGain();music.g.gain.value=music.on?.6:0;music.g.connect(bus());
+  music.g=ac.createGain();music.g.gain.value=music.on?.6:0;music.lp=ac.createBiquadFilter();music.lp.type='lowpass';music.lp.frequency.value=18000;music.g.connect(music.lp).connect(bus());
   // 홀 잔향(장중한 테마용): 지수 감쇠 잡음 임펄스
   try{music.rev=ac.createConvolver();const L=ac.sampleRate*2.6|0,ir=ac.createBuffer(2,L,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,3)}
     music.rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.5;music.rev.connect(rg).connect(music.g)}catch(e){music.rev=null}
@@ -626,7 +631,7 @@ function mtone(f,t,d,type,v,slideTo){const o=ac.createOscillator(),g=ac.createGa
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(music.g);o.start(t);o.stop(t+d+.02)}
 function mnoise(t,d,v,hp){const src=ac.createBufferSource();src.buffer=music.noise;const f=ac.createBiquadFilter();f.type=hp?'highpass':'bandpass';f.frequency.value=hp||1800;f.Q.value=hp?.7:.9;
   const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(f).connect(g).connect(music.g);src.start(t);src.stop(t+d+.02)}
-function musicBpm(){return music.mode==='battle'?Math.min(150,112+((run&&run.wave||1)-1)*5):music.mode==='epic'?76:92}
+function musicBpm(){return music.mode==='battle'?Math.min(150,112+((run&&run.wave||1)-1)*5)+tranceOf()*14:music.mode==='epic'?76:92}
 /* 장중한 판타지 테마 (로그인·타이틀·결과) — 직접 지은 곡. D단조 16마디, 8분음표 칸
    현악 패드 + 하프 아르페지오 + 호른풍 선율 + 팀파니 + 후반 합창·종소리, 홀 잔향 */
 const EPIC_CH=[[-19,3],[-23,4],[-21,4],[-19,3],[-26,3],[-19,3],[-24,4],[-19,3],
@@ -670,7 +675,13 @@ const BAT_MEL=[[[5,4],[0,2],[5,2],[8,4],[7,2],[5,2]],[[12,8],[10,4],[8,4]],[[8,4
   [[5,2],[5,2],[8,4],[12,4],[17,4]],[[15,6],[12,2],[8,4],[12,4]],[[13,4],[12,2],[10,2],[5,4],[10,4]],[[7,4],[4,4],[7,4],[12,4]]];
 const BAT_LEAD=(()=>{const a=[];BAT_MEL.forEach((bar,b)=>{let st=b*16;for(const[n,l]of bar){a[st]=[n,l];st+=l}});return a})();
 function battleStep(i,t){
-  const spb=60/musicBpm()/4,j=i%128,b=Math.floor(j/16),st=j%16,[r,th]=BAT_CH[b],wave=run&&!run.demo?run.wave:1;
+  const spb=60/musicBpm()/4,j=i%128,b=Math.floor(j/16),st=j%16,[r,th]=BAT_CH[b],tr=tranceOf(),wave=Math.max(run&&!run.demo?run.wave:1,1+Math.floor(tr*4));
+  // 내 패턴 되받기: 재현한 박자를 마디 첫 박부터 종소리로 다시 쳐 준다(그 마디는 호른이 쉰다)
+  if(st===0){music.echoBar=false;if(music.echo){const E=music.echo;music.echo=null;music.echoBar=true;const tot=E.iv.reduce((a,c)=>a+c,0)/1000,f=Math.min(1,spb*15/Math.max(.001,tot));let o=0;
+    E.keys.forEach((k,n)=>{if(n)o+=E.iv[n-1]/1000*f;for(const ch of k){const tn=NOTE(r+TAP_TONES(th)[TONE_OF[ch]??0]+12);mvoice(tn,t+o,.3,{type:'triangle',v:.05,att:.004,rel:.6,send:.55});mvoice(tn*2,t+o,.1,{type:'sine',v:.02,att:.003,rel:.5,send:.6})}})}}
+  // 몰입 .7 이상: 높은 합창 + 마디마다 심벌 + 금관 한 옥타브 위
+  if(tr>=.7&&st===0){mnoise(t,1,.06,6000);for(const n of[r+36,r+36+th])mvoice(NOTE(n),t,spb*15,{type:'triangle',v:.008,att:.3,rel:.6,vib:.006,send:.8})}
+  if(tr>=.95&&(st===0||st===10))mvoice(NOTE(r+24+th),t,spb*2,{type:'sawtooth',v:.014,att:.02,rel:.25,lp:2800,send:.35});
   // 현악 오스티나토(16분)
   const os=[0,0,7,0,12,0,7,0,0,0,7,0,12,7,th,7][st];
   mvoice(NOTE(r+os),t,spb*.6,{type:'sawtooth',v:st%4===0?.024:.016,att:.004,rel:.07,lp:1700,det:[-6,6],send:.12});
@@ -688,12 +699,19 @@ function battleStep(i,t){
   // 높은 현 아르페지오(웨이브 4부터)
   if(wave>=4)mvoice(NOTE(r+24+[0,th,7,12][st%4]),t,spb*.7,{type:'triangle',v:.013,att:.003,rel:.08,lp:4000,send:.2});
   // 호른 선율
-  const L=BAT_LEAD[j];if(L){const[n,l]=L,d=l*spb*.92;
+  const L=BAT_LEAD[j];if(L&&!music.echoBar){const[n,l]=L,d=l*spb*.92;
     mvoice(NOTE(n),t,d,{type:'triangle',v:.055,att:.03,rel:.2,lp:2600,vib:.006,send:.35});
     mvoice(NOTE(n),t,d,{type:'sawtooth',v:.016,att:.05,rel:.2,lp:1500,det:[-5,5],send:.3})}
   // 8마디 끝: 팀파니 롤
   if(j>=124)mtone(NOTE(r-12),t,.25,'sine',.12+(j-124)*.06,NOTE(r-12)*.9);
 }
+// 탭 소리를 지금 흐르는 화음에 맞춘다: 내 태핑이 곧 음악의 일부
+const TONE_OF={'7':0,'8':1,'4':2,'5':3,'1':4,'2':5},TAP_TONES=th=>[12,12+th,19,24,24+th,31];
+function tapTone(tok){if(music.mode!=='battle'||!music.on)return tokTone(tok);const[r,th]=BAT_CH[Math.floor(((music.step+126)%128)/16)];return NOTE(r+TAP_TONES(th)[TONE_OF[tok[0]]??0]+(tok.length>1?12:0))}
+// 난타: 음악이 먹먹해졌다 돌아온다 / 몰입 단계·포텐: 심벌과 합창
+function musicMuffle(){if(!music.lp)return;const t=ac.currentTime;music.lp.frequency.cancelScheduledValues(t);music.lp.frequency.setValueAtTime(550,t);music.lp.frequency.setTargetAtTime(18000,t+.5,.45)}
+function musicHit(big){if(!music.g||music.mode!=='battle'||!music.on)return;const t=ac.currentTime+.02,[r,th]=BAT_CH[Math.floor(((music.step+126)%128)/16)];
+  mnoise(t,big?1.6:1,big?.13:.08,5000);mtone(NOTE(r-12),t,.8,'sine',.35,NOTE(r-12)*.8);if(big)for(const n of[r+24,r+24+th,r+31])mvoice(NOTE(n),t,1.2,{type:'triangle',v:.02,att:.05,rel:1,vib:.006,send:.8})}
 function musicTick(){if(!music.mode||!ac)return;const spb=60/musicBpm()/(music.mode==='epic'?2:4);
   while(music.nextT<ac.currentTime+.25){musicStep(music.step,music.nextT);music.step=(music.step+1)%128;music.nextT+=spb}
   music.timer=setTimeout(musicTick,40)}
@@ -728,7 +746,9 @@ function resize(){DPR=Math.min(2,devicePixelRatio||1);const r=cv.getBoundingClie
   PX=Math.max(2,Math.round(cv.height/360));W=lc.width=Math.ceil(cv.width/PX);H=lc.height=Math.ceil(cv.height/PX);cx=W/2;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='medium';updateCam(0)}
 function updateCam(dt){
   if(run.demo){cam.th=1.25;if(!run.watch)cam.yaw=(cam.yaw+dt*.25)%(Math.PI*2)}
-  else{const m=MODES[(run.wave-1)%MODES.length];cam.th=m.h+(run.breakT>0?.5:0);cam.base=m.yaw;
+  else{const m=MODES[(run.wave-1)%MODES.length],tr=run.trance||0,te=tr*tr*(3-2*tr);
+    // 몰입할수록 항공뷰로 올라가고, 높은 곳에서 천천히 맴돈다
+    cam.th=m.h+(run.breakT>0?.5:0);cam.th+=(Math.max(cam.th,4.2)-cam.th)*te;cam.base=m.yaw+Math.sin(run.time*.35)*.55*te;
     if(cam.orbit>=0){cam.orbit+=dt/cam.orbitDur;if(cam.orbit>=1){cam.orbit=-1;cam.yaw=cam.base}else{const p=cam.orbit,e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;cam.yaw=cam.o0+e*(Math.PI*2+wrapA(cam.base-cam.o0))}}
     else cam.yaw+=wrapA(cam.base-cam.yaw)*Math.min(1,dt*2.5)}
   cam.h+=(cam.th-cam.h)*Math.min(1,dt*1.4);
@@ -963,11 +983,17 @@ function banner(s,col,small){if(small)banners=banners.filter(b=>!b.small);banner
 let mode='title',run=null,enemies=[];
 // 예전 저장분: 이미 포텐이 터진 패턴은 전리품으로 옮겨 둔다 (한 번만)
 save.motifs.forEach(m=>{if(m.lv>=1&&!save.trophies.some(t=>t.id===m.id)){const t=addTrophy(m,'potential');t.at=m.last||Date.now();t.seen=true}});
-function newRun(demo){const mh=10+(demo?0:gear().hp);return{demo,trophies:0,items:[],bossSpawned:false,bossDone:false,time:0,dist:0,scroll:0,speed:demo?3:0,hp:mh,maxHp:mh,gold:0,kills:0,wave:1,waveKills:0,waveNeed:10,spawned:0,breakT:0,chain:0,maxChain:0,lastGood:0,spawnT:1.5,hitstop:0,over:false,paused:false,shake:0,phrases:0,potentials:0,lastMotif:null}}
+function newRun(demo){const mh=10+(demo?0:gear().hp);return{demo,trance:0,tranceT:0,trophies:0,items:[],bossSpawned:false,bossDone:false,time:0,dist:0,scroll:0,speed:demo?3:0,hp:mh,maxHp:mh,gold:0,kills:0,wave:1,waveKills:0,waveNeed:10,spawned:0,breakT:0,chain:0,maxChain:0,lastGood:0,spawnT:1.5,hitstop:0,over:false,paused:false,shake:0,phrases:0,potentials:0,lastMotif:null}}
 run=newRun(true);
 function resetWorld(){enemies=[];fx=[];parts=[];texts=[];banners=[];cur=[];collected=new Set()}
 // 마지막 타격이 무엇이었나 (보스 드롭 확률에 쓰임): tap·mash·pattern(ti=재현 경지, 재현 아니면 -1)·potential
 let hitSrc={k:'tap',ti:-1};
+/* ---------- 몰입(황홀경): 빠르고 정확한 재현 + 응축이 쌓이면 오른다. 오를수록 카메라가 하늘로, 음악이 두터워진다 ----------
+   손을 놓으면 서서히, 맞거나 난타하면 뚝 떨어진다 */
+const TRANCE_STEPS=[[.35,'몰입 — 시야가 오른다','#bfe0ff'],[.7,'비상! 하늘에서 내려다본다','#ffd84a'],[.95,'천상의 시야','#ffffff']];
+const tranceOf=()=>run&&!run.demo?run.trance||0:0;
+function tranceAdd(v){if(!run||run.demo)return;const b=run.trance||0;run.trance=clamp(b+v,0,1);if(v>0)run.tranceT=performance.now();
+  for(const[th,n,c]of TRANCE_STEPS)if(b<th&&run.trance>=th){banner(n,c,true);musicHit(th>=.7)}}
 function hurt(e,amt,pierce){
   if(e.dead)return 0;let d=amt;if(e.armor)d*=pierce;
   if(e.boss&&(hitSrc.k==='tap'||hitSrc.k==='mash')){d*=.25;if(!e.tapNote){e.tapNote=1;texts.push({s:'단타는 잘 안 통해! 패턴으로',x:cx,y:fy-170*HK,size:13,col:'#ffd6d6',t:0,life:1.4})}}
@@ -1011,7 +1037,7 @@ function basicAction(tok){
   swingTok(tok);
   tokFx(tok,0,'#ffffff',.75);hero.tapKey=tapKeyOf(tok);playAct('atk',.3,1);
   const t=targetsIn(range);hitSrc={k:'tap',ti:-1};if(t[0])hurt(t[0],dmg*(t[0].fly&&!has('7')&&!has('2')?.5:1),has('5')?.8:.3);
-  if(fat<.55)sfx(120,.05,'triangle',.04,.7);else sfx(tokTone(tok),.05,'square',.035,.6);
+  if(fat<.55)sfx(120,.05,'triangle',.04,.7);else sfx(tapTone(tok),.05,'square',.035,.6);
 }
 // 비기 이상 재현: 경지에 따라 커지는 마무리 (비기: 큰 고리, 오의: + 빛기둥·흔들림, 궁극기: + 번쩍임·화면 전체 타격)
 function tierFinisher(ti,col,quality){
@@ -1022,7 +1048,7 @@ function tierFinisher(ti,col,quality){
 }
 // 묶음 공격: 같은 패턴이면 언제나 같은 연출 (패턴에서 씨앗을 뽑음)
 function phraseAttack(keys,iv,power,col,quality){
-  const type=motifType(keys,iv),R=rng(hashStr(keys.join(',')+'|'+iv.map(x=>Math.round(x/60)).join(','))),scale=.75+quality*.7;
+  const type=motifType(keys,iv),R=rng(hashStr(keys.join(',')+'|'+iv.map(x=>Math.round(x/60)).join(','))),TR=tranceOf(),scale=(.75+quality*.7)*(1+TR*.8);
   let t=0;keys.forEach((k,i)=>{if(i)t+=Math.min(.09,iv[i-1]/1000*.35);tokFx(k,t,col,scale*(.8+R()*.4))});
   const d=t+.06,M={rush:2.6,spin:3.2,smash:2.6,rise:2.6}[type],blades=2+Math.round(quality*5+R()*2);
   if(type==='rush'){const hp=handPos();for(let i=0;i<blades;i++){const q=P((R()-.5)*1.8,R()*1.1,1+R()*2);addFx({k:'line',x1:hp.x,y1:hp.y,x2:q.x,y2:q.y,col,w:4*HK*scale,life:.16,delay:d+i*.035})}hero.lunge=12}
@@ -1033,6 +1059,7 @@ function phraseAttack(keys,iv,power,col,quality){
   if(type==='rise'&&cam.h<=2.7){const hp=handPos(),t=P(0,.7,3.2);addFx({k:'spear',x1:hp.x,y1:hp.y,x2:clamp(t.x,W*.1,W*.9),y2:clamp(t.y,H*.12,hp.y-H*.05),h0:70*HK,h1:18*HK,col,life:.34,delay:.22})}
   const tg=targetsIn(M),src={k:'pattern',ti:run&&run.lastRep?run.lastRep.ti:-1};
   setTimeout(()=>{if(!run||run.over)return;hitSrc=src;
+    if(TR>.5){addFx({k:'ring',x:cx,y:fy-10*HK,r0:10*HK,r1:W*(.35+TR*.4),col,w:(3+TR*5)*HK,life:.45});if(TR>.7)run.hitstop=Math.max(run.hitstop||0,.14)}
     (type==='rush'?tg.slice(0,3):type==='smash'?tg.slice(0,1):tg).forEach(e=>{const m=e.fly?(type==='rise'||type==='spin'?1.3:.5):1;hurt(e,power*m,type==='smash'?1:type==='rush'?.45:.7);
       if(!e.dead){if(type==='rise'&&!e.fly)e.vy=-6;if(type==='spin')e.kb=4.5;if(type==='smash'&&!e.fly)e.kb=8}});
     sfx(type==='smash'?110:type==='rise'?260:type==='spin'?300:800,.22,type==='smash'?'sawtooth':'square',.06,type==='rise'?3:type==='spin'?2:.5);
@@ -1095,7 +1122,7 @@ function endPhrase(){
   let html,col,quality,power;
   if(mash>=MASH&&!(m&&s>=MATCH)){
     // 난타 → 힘이 흩어짐: 아주 약하고, 기억하지 않는다
-    run.chain=0;run.mashes=(run.mashes||0)+1;
+    run.chain=0;run.mashes=(run.mashes||0)+1;tranceAdd(-.3);musicMuffle();
     const hp=handPos();burst(hp.x,hp.y,16,'#9a8f98',H*.45,H*.6);addFx({k:'ring',x:cx,y:fy-10*HK,r0:10*HK,r1:40*HK,col:'#8a7f88',w:3*HK,life:.3});
     const t=targetsIn(2);hitSrc={k:'mash',ti:-1};if(t[0])hurt(t[0],.15*Math.sqrt(keys.length),.2);
     sfx(140,.18,'sawtooth',.05,.5);banner('난타… 힘이 흩어졌다','#b9a9b4',true);
@@ -1109,6 +1136,8 @@ function endPhrase(){
     RL.ghost=m.iv.slice();
     m.n++;m.cons=m.cons*.7+s*.3;m.iv=m.iv.map((v,i)=>Math.round(v*.8+iv[i]*.2));m.orig=originality(m.keys,m.iv);m.last=Date.now();
     const gain=Math.min(25,26*s*m.orig)/(1+m.lv*.5)*(.8+keys.length*.06)*(1+G.cond/100);m.cond+=gain; // 긴 패턴일수록 빨리 응축
+    {const mean=iv.reduce((a,b)=>a+b,0)/iv.length,fast=clamp((300-mean)/180,0,1);tranceAdd(.08+.14*fast+.05*Math.min(4,run.chain)/4+gain/100*.6)}
+    music.echo={keys:keys.slice(),iv:iv.slice()}; // 다음 마디에 음악이 내 박자를 되받아 친다
     if(m.cond>=100)potential(m);
     run.chain=now-run.lastGood<3000?run.chain+1:1;run.lastGood=now;run.maxChain=Math.max(run.maxChain,run.chain);
     quality=clamp(s*m.orig+m.lv*.15,0,1.6);col=m.lv?m.color:'#e8f6ff';
@@ -1128,7 +1157,7 @@ function endPhrase(){
     flashRow(m);
   }else{
     // 처음 친 패턴 → 엉성한 공격, 새로 기억
-    run.chain=0;
+    run.chain=0;tranceAdd(.03);
     const nm={id:Date.now()+''+Math.random(),keys,iv,n:1,cons:.5,orig,cond:0,lv:0,name:'',color:'#ffffff',lineage:[],last:Date.now()};
     save.motifs.push(nm);
     if(save.motifs.length>14){save.motifs.sort((a,b)=>(b.lv*1000+b.cond+b.n*3+(b.last>Date.now()-6e4?50:0))-(a.lv*1000+a.cond+a.n*3+(a.last>Date.now()-6e4?50:0)));save.motifs.length=14}
@@ -1146,13 +1175,13 @@ function endPhrase(){
 }
 function potential(m){
   m.lv++;m.cond=0;m.name=motifName(m);m.color=COLORS[hashStr(m.keys.join()+m.lv)%COLORS.length];
-  run.potentials++;run.lastMotif=m;startOrbit(1.6);
+  run.potentials++;run.lastMotif=m;startOrbit(1.6);tranceAdd(.25);
   const tro=addTrophy(m,'potential');tro.seen=false;
   banner('포텐 폭발!','#7dff8a');banner(`「${m.name}」 Lv.${m.lv}`,m.color);setTimeout(()=>banner(`🏆 전리품 획득 — 태핑함에 보관`, '#ffd84a',true),900);
   run.shake=12;hero.glow=1.4;hero.glowCol=m.color;hero.cheer=1.6;
   addFx({k:'flash',col:'#ffffff',life:.35,a:.6});addFx({k:'ring',x:cx,y:fy,r0:20*HK,r1:W*.6,col:m.color,w:10*HK,life:.7});
   for(let i=0;i<5;i++){const b=P((i-2)*.6,0,1.5+i*.4);addFx({k:'beam',x:b.x,y:b.y,w:b.s*.2,col:m.color,life:.7,delay:i*.07})}
-  hitSrc={k:'potential',ti:5};enemies.forEach(e=>{if(!e.dead&&e.z<7)hurt(e,6+m.lv*3,1)});
+  musicHit(true);hitSrc={k:'potential',ti:5};enemies.forEach(e=>{if(!e.dead&&e.z<7)hurt(e,6+m.lv*3,1)});
   [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>sfx(f,.14,'square',.05),i*90));
   save.bestBp=Math.max(save.bestBp||0,battlePower());
 }
@@ -1214,6 +1243,8 @@ function spawnEnemy(){
 }
 function update(dt){
   run.time+=dt;
+  if(!run.demo){if(run.trance>0){const idle=performance.now()-(run.tranceT||0)>2500;run.trance=Math.max(0,run.trance-dt*(idle?.16:.025))}
+    const tf=$('tranceFill');tf.style.height=run.trance*100+'%';const te=$('trance');if(te.hidden)te.hidden=false;te.classList.toggle('hi',run.trance>=.7)}
   if(hero.swT>0)hero.swT-=dt;if(hero.victory>0)hero.victory-=dt;hero.runT+=dt*clamp(run.speed/3.4,.25,1.6);hero.lunge=Math.max(0,hero.lunge-60*dt);if(hero.spin>0)hero.spin-=dt;if(hero.cheer>0)hero.cheer-=dt;if(hero.glow>0)hero.glow-=dt;if(hero.flash>0)hero.flash-=dt;
   if(hero.jv||hero.jump>0){hero.jump+=hero.jv*dt;hero.jv-=6*dt;if(hero.jump<=0){hero.jump=0;hero.jv=0}}
   if(run.shake>0)run.shake=Math.max(0,run.shake-30*dt);
@@ -1237,7 +1268,7 @@ function update(dt){
     if(e.kb>0){e.z+=e.kb*dt;e.kb=Math.max(0,e.kb-20*dt);continue}
     const tz=e.boss?1.5:e.fly?.8:1;
     if(e.z>tz)e.z=Math.max(tz,e.z-(run.speed+e.spd)*dt);
-    else if(e.lift<=0){e.atkT-=dt;if(e.atkT<=0){const A=e.atk||T.atk;e.atkT=e.boss?1.7:1.3;e.bump=.15;e.gloat=.75;if(!run.demo&&Math.random()*100<gear().block){texts.push({s:'막음!',x:cx,y:fy-120*HK,size:16,col:'#bfe0ff',t:0,life:.8});sfx(900,.06,'square',.05);sfx(600,.08,'triangle',.06);burst(cx,fy-60*HK,8,'#bfe0ff',H*.4)}else{run.hp-=A;hero.flash=.4;run.shake=5;run.chain=0;playAct('hurt',.6,3);
+    else if(e.lift<=0){e.atkT-=dt;if(e.atkT<=0){const A=e.atk||T.atk;e.atkT=e.boss?1.7:1.3;e.bump=.15;e.gloat=.75;if(!run.demo&&Math.random()*100<gear().block){texts.push({s:'막음!',x:cx,y:fy-120*HK,size:16,col:'#bfe0ff',t:0,life:.8});sfx(900,.06,'square',.05);sfx(600,.08,'triangle',.06);burst(cx,fy-60*HK,8,'#bfe0ff',H*.4)}else{run.hp-=A;tranceAdd(-.12);hero.flash=.4;run.shake=5;run.chain=0;playAct('hurt',.6,3);
       texts.push({s:'-'+A+'❤',x:cx,y:fy-120*HK,size:16,col:'#ff5b5b',t:0,life:.8});sfx(90,.18,'sawtooth',.07,.6);updateHud();if(run.hp<=0)gameOver()}}}
   }
   enemies=enemies.filter(e=>!(e.dead&&e.deadT>1.1)&&e.z>-1.5);
@@ -1251,6 +1282,19 @@ function gameOver(){
   banner('쓰러졌다…','#ff5b5b');updateHud();stopMusic();musicDuck(false);[220,196,175,147].forEach((f,i)=>setTimeout(()=>sfx(f,.22,'triangle',.05),i*160));setTimeout(showResult,1300);
 }
 let lastT=performance.now();
+const trParts=[];
+function drawTrance(dt){
+  const tr=tranceOf();if(tr<.03){trParts.length=0;return}
+  const col=(run.lastMotif&&run.lastMotif.color)||'#ffd84a',hx=cx,hy=fy-40*HK,t=run.time,R=Math.max(W,H)*1.2;
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=col;
+  ctx.globalAlpha=.09*tr;for(let i=0;i<10;i++){const a=t*.4+i*Math.PI/5,w=.07;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+Math.cos(a-w)*R,hy+Math.sin(a-w)*R);ctx.lineTo(hx+Math.cos(a+w)*R,hy+Math.sin(a+w)*R);ctx.fill()}
+  const g=ctx.createRadialGradient(hx,hy,0,hx,hy,W*.65);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=.26*tr;ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(Math.random()<dt*45*tr)trParts.push({x:Math.random()*W,y:H*(.4+Math.random()*.6),v:H*(.12+Math.random()*.25),l:1.6});
+  for(const q of trParts){q.l-=dt;q.y-=q.v*dt;ctx.globalAlpha=Math.min(1,q.l)*tr;ctx.fillStyle=q.l*7%2<1?'#ffffff':col;ctx.fillRect(q.x|0,q.y|0,1,1)}
+  for(let i=trParts.length-1;i>=0;i--)if(trParts[i].l<=0)trParts.splice(i,1);
+  ctx.restore();
+  if(tr>.7){ctx.globalAlpha=(tr-.7)/.3*(.35+.15*Math.sin(t*6));ctx.strokeStyle=col;ctx.lineWidth=2;ctx.strokeRect(1,1,W-2,H-2);ctx.globalAlpha=1}
+}
 function frame(now){
   const raw=Math.min(.05,(now-lastT)/1000);lastT=now;const live=run&&!run.paused;
   let dt=raw;if(live&&run.hitstop>0){run.hitstop-=raw;dt=raw*.12}
@@ -1261,7 +1305,7 @@ function frame(now){
   objs.forEach(o=>{if(o.z>=0)o.draw()});drawHero();drawPet();objs.forEach(o=>{if(o.z<0)o.draw()});
   if(pal.dusk>0){ctx.fillStyle=`rgba(255,120,40,${pal.dusk*.2})`;ctx.fillRect(0,0,W,H)}
   if(pal.night>0){ctx.fillStyle=`rgba(15,25,70,${pal.night*.4})`;ctx.fillRect(0,0,W,H)}
-  drawFx(live?raw:0);
+  drawTrance(live?raw:0);drawFx(live?raw:0);
   // 굵은 픽셀로 확대
   mctx.imageSmoothingEnabled=false;mctx.fillStyle='#1a1119';mctx.fillRect(0,0,cv.width,cv.height);
   const sx=run.shake?Math.round(rand(-run.shake,run.shake))*PX:0,sy=run.shake?Math.round(rand(-run.shake,run.shake))*PX:0;
@@ -1356,12 +1400,12 @@ function goTitle(){
   $('bestTxt').textContent=save.runs?`최고 전투력 ${fmt(save.bestBp||0)} · 최고 기록 ${save.best}m${save.longest?` · 최장 재현 ${save.longest}타 「${tierOf(save.longest).n}」`:''}`:'';
   if(incoming){$('inBanner').hidden=false;$('inBanner').innerHTML=`<b>${esc(incoming.f)}</b>님이 태핑 패턴을 자랑했어요. (전투력 ${fmt(incoming.bp)})<br><button class="btn mini primary" id="goDojo" style="margin-top:6px">태핑 도장에서 겨뤄 보기</button>`;$('goDojo').onclick=openDojo}
   else $('inBanner').hidden=true;
-  $('pResult').innerHTML=DEFAULT_RESULT;renderReel(false);renderPanel();renderWave();updateHud();updateVaultBadge();updateInvBadge();$('boss').hidden=true;show('title');
+  $('pResult').innerHTML=DEFAULT_RESULT;renderReel(false);renderPanel();renderWave();updateHud();updateVaultBadge();updateInvBadge();$('boss').hidden=true;$('trance').hidden=true;show('title');
   if(ac)startMusic('epic');musicDuck(false);
 }
 function startRun(){
   if(document.activeElement)document.activeElement.blur();
-  mode='play';run=newRun(false);resetWorld();$('boss').hidden=true;cam.yaw=0;cam.base=0;cam.orbit=-1;hero.victory=0;banner('웨이브 1','#ffffff');
+  mode='play';run=newRun(false);resetWorld();$('boss').hidden=true;music.echo=null;cam.yaw=0;cam.base=0;cam.orbit=-1;hero.victory=0;banner('웨이브 1','#ffffff');
   $('pResult').innerHTML=DEFAULT_RESULT;renderReel(false);renderPanel();renderWave();updateHud();show(null);
   sfx(392,.08);setTimeout(()=>sfx(523,.12),90);startMusic('battle');musicDuck(false);
 }
