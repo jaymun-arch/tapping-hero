@@ -157,6 +157,17 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
 .skc .top b{font-weight:400;font-size:15px}
 .meta{font-size:11px;color:var(--dim);line-height:1.6}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.eval .grade{font-size:64px;text-align:center;line-height:1;text-shadow:0 4px 0 #1a1119;margin:2px 0}
+.eval .gsub{text-align:center;font-size:14px}
+.evrows{display:grid;grid-template-columns:1fr auto;gap:3px 12px;font-size:13px;background:#1f1522;border:3px solid var(--edge);padding:8px 10px}
+.evrows span:nth-child(even){text-align:right;color:#f3e9d2}
+.treasure{display:flex;flex-direction:column;gap:6px;background:#2a1d33;border:3px solid var(--edge);padding:8px 10px;min-height:56px}
+.treasure .chest{font-size:30px;text-align:center;animation:chestShake .25s 3}
+.treasure .tr{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.4;animation:trPop .4s both}
+.treasure .tr small{display:block;color:var(--dim);font-size:10px}
+.treasure img{width:36px;height:36px;image-rendering:pixelated;flex:none}
+@keyframes chestShake{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+@keyframes trPop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
 .sexrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sexrow .btn.on,.wp.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .wps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -310,7 +321,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
   <section id="stage">
     <canvas id="game"></canvas>
     <div id="trance" hidden><i id="tranceFill"></i><b>몰입</b></div>
-    <div id="boss" hidden><b id="bossName"></b><div class="bb"><i id="bossHp"></i></div><small>단타는 잘 안 통해요 · 패턴으로 잡을수록 아이템 확률↑</small></div>
+    <div id="boss" hidden><b id="bossName"></b><div class="bb"><i id="bossHp"></i></div><small>단타는 잘 안 통해요 · 패턴으로 잡으세요</small></div>
     <div id="wave"></div>
   </section>
 
@@ -391,6 +402,18 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
     <div id="skList" style="display:flex;flex-direction:column;gap:10px"></div>
     <p class="sub" id="spreadTxt"></p>
     <button class="btn ghost" id="skBack">닫기</button>
+  </div>
+</section>
+
+<section id="evalS" class="screen">
+  <div class="card px eval">
+    <h2 id="evTitle">웨이브 평가</h2>
+    <div class="grade" id="evGrade">S</div>
+    <div class="gsub" id="evSub"></div>
+    <div class="evrows" id="evRows"></div>
+    <div class="treasure" id="evTre"></div>
+    <p class="sub" id="evNext"></p>
+    <button class="btn primary" id="evalGo">계속 달리기</button>
   </div>
 </section>
 
@@ -575,14 +598,26 @@ const SLOTS={
   armor:{n:'갑옷',stat:'block',unit:'%',label:'막기 확률',names:['누비 갑옷','사슬 갑옷','판금 갑옷','용비늘 갑옷'],rng:[[3,5],[6,9],[10,14],[16,22]]},
   boots:{n:'신발',stat:'gold',unit:'%',label:'골드 획득',names:['짚신','가죽 장화','질풍 장화','천마 장화'],rng:[[10,20],[25,40],[45,70],[80,120]]}};
 const SLOT_KEYS=['weapon','helm','armor','cape','boots','charm'];
+// 무기 아이템은 주인공의 무기 종류를 따른다(얻을 때의 무기). 다른 종류는 장착해도 효과 없음
+const WNAMES={sword:['나무 검','강철 검','은빛 검','용골 검'],spear:['나무 창','강철 창','은빛 창','용골 창'],bow:['나무 활','강철 활','은빛 활','용골 활']};
+const wtOf=it=>it.wt||'spear',wMismatch=it=>it.slot==='weapon'&&typeof heroCfg==='function'&&wtOf(it)!==heroCfg().wp;
+/* 웨이브 평가 → 보물: 그 웨이브에서 재현한 가장 높은 경지가 등급의 바탕. 일정함·연속·포텐이 올리고 난타가 깎는다 */
+const GRADE=[{n:'D',col:'#9a8f98'},{n:'C',col:'#cfd6e0'},{n:'B',col:'#7dff8a'},{n:'A',col:'#5fe1ff'},{n:'S',col:'#ffb13c'},{n:'SS',col:'#ff7ab0'}];
+const REWARD=[{chance:.5,n:1,extra:0,w:[100,0,0,0]},{chance:1,n:1,extra:0,w:[75,25,0,0]},{chance:1,n:1,extra:0,w:[35,50,15,0]},
+  {chance:1,n:1,extra:0,w:[0,50,45,5]},{chance:1,n:1,extra:.3,w:[0,15,60,25]},{chance:1,n:2,extra:0,w:[0,0,40,60]}];
+const newWs=()=>({best:-1,bestLen:0,reps:0,sSum:0,longest:0,mashes:0,pots:0,maxChain:0,news:0});
+function gradeWave(w){if(!w.reps)return{gi:0,g:0,avg:0};const avg=w.sSum/w.reps;
+  const g=w.best+(avg>=.9?.45:avg>=.8?.2:0)+(w.pots?.25:0)+Math.min(1,w.maxChain/5)*.25-Math.min(1,w.mashes/(w.reps+1))*1.2; // 보너스 합 < 1: 등급 ≈ 도달 경지
+  return{gi:Math.max(0,Math.min(5,Math.floor(g))),g,avg}}
+function rollTreasure(gi,wave){
+  const R=REWARD[gi].w,t=Math.random()*100;let rar=0,acc=0;for(let i=0;i<4;i++){acc+=R[i];if(t<acc){rar=i;break}}
+  const slot=Math.random()<.2+gi*.1?'weapon':SLOT_KEYS.slice(1)[Math.random()*5|0],S=SLOTS[slot],[a,b]=S.rng[rar];
+  const it={id:Date.now()+''+Math.random(),slot,rar,val:Math.round(a+(b-a)*Math.min(1,Math.random()*.7+gi*.06)),at:Date.now(),wave,grade:GRADE[gi].n};
+  if(slot==='weapon')it.wt=heroCfg().wp;
+  it.name=PREFIX[Math.random()*PREFIX.length|0]+' '+(slot==='weapon'?WNAMES[it.wt][rar]:S.names[rar]);return it}
+function trimInv(){while(save.inv.length>60){const eqIds=new Set(Object.values(save.equip));const d=save.inv.filter(x=>!eqIds.has(x.id)).sort((a,b)=>a.rar-b.rar||a.val-b.val)[0];if(!d)break;save.inv=save.inv.filter(x=>x!==d)}}
 const PREFIX=['단단한','날랜','빛나는','오래된','울리는','고요한','성난','맑은'];
-function rollItem(wave,ti){
-  const slot=SLOT_KEYS[Math.random()*SLOT_KEYS.length|0],r=Math.random()*100,t=Math.max(0,ti);
-  const leg=1.5+t*1.5+wave*.5,rare=leg+8+t*3+wave,unc=rare+26,rar=r<leg?3:r<rare?2:r<unc?1:0;
-  const S=SLOTS[slot],[a,b]=S.rng[rar];
-  return{id:Date.now()+''+Math.random(),slot,rar,val:Math.round(a+Math.random()*(b-a)),name:PREFIX[Math.random()*PREFIX.length|0]+' '+S.names[rar],at:Date.now(),wave};
-}
-function gear(){const g={pow:0,hp:0,cond:0,rhy:0,block:0,gold:0},eq=save.equip||{};for(const k of SLOT_KEYS){const it=(save.inv||[]).find(x=>x.id===eq[k]);if(it)g[SLOTS[k].stat]+=it.val}return g}
+function gear(){const g={pow:0,hp:0,cond:0,rhy:0,block:0,gold:0},eq=save.equip||{};for(const k of SLOT_KEYS){const it=(save.inv||[]).find(x=>x.id===eq[k]);if(it&&!wMismatch(it))g[SLOTS[k].stat]+=it.val}return g}
 const statTxt=it=>`${SLOTS[it.slot].label} +${it.val}${SLOTS[it.slot].unit}`;
 // 아이템 아이콘: 칸 모양 픽셀 그림을 등급 색으로
 const ICON_ROWS={weapon:['......w','.....wk','....bk.','...bk..','..bk...','.bk....','bk.....'],helm:['.bbbbb.','bbbwbbb','bbbbbbb','bkkkkkb','bk...kb','bk...kb','.......'],
@@ -590,11 +625,13 @@ const ICON_ROWS={weapon:['......w','.....wk','....bk.','...bk..','..bk...','.bk.
   armor:['bb...bb','bbbbbbb','.bwbbb.','.bbkbb.','.bbbbb.','.bkkkb.','.bbbbb.'],boots:['.......','.bb....','.bb....','.bb....','.bbbb..','.bbbbbw','.kkkkkk'],
   egg:['..bbb..','.bwbbb.','bbbbkbb','bbkbbbb','bbbbbkb','.bbbbb.','..bbb..'],fire:['b.....b','bb...bb','bbbbbbb','bkbbbkb','bbbwbbb','.bbbbbk','b.b.bkk'],
   water:['..bbb..','.bwbwb.','bbbbbbb','kbbbbbk','.bbbbb.','b.....b','.......'],thunder:['b.....b','bb.b.bb','bbbbbbb','.bkbkb.','..bwb..','...b...','..b.b..'],
+  swordI:['......w','.....bw','....bb.','.k.bb..','..kb...','.k.k...','k......'],bowI:['..bb...','.b..w..','b....w.','b....w.','b....w.','.b..w..','..bb...'],
   wind:['.b...b.','.b...b.','.bb.bb.','bbbbbbb','bkbbbkb','bbbwbbb','.bbbbb.']};
 const _icons={};
 function iconOf(rowsKey,col){const key=rowsKey+col;if(_icons[key])return _icons[key];const rows=ICON_ROWS[rowsKey],pal={k:'#2a1b2e',w:'#ffffff',b:col},c=document.createElement('canvas');c.width=c.height=7*5;const x=c.getContext('2d');
   rows.forEach((r,j)=>{for(let i=0;i<7;i++)if(pal[r[i]]){x.fillStyle=pal[r[i]];x.fillRect(i*5,j*5,5,5)}});return _icons[key]=c.toDataURL()}
-const itemIcon=(slot,rar)=>iconOf(slot,RAR[rar].col);
+const itemIcon=(slot,rar)=>iconOf(slot==='weapon'?({sword:'swordI',bow:'bowI'}[typeof heroCfg==='function'?heroCfg().wp:'spear']||'weapon'):slot,RAR[rar].col);
+const iconFor=it=>iconOf(it.slot==='weapon'?({sword:'swordI',bow:'bowI'}[wtOf(it)]||'weapon'):it.slot,RAR[it.rar].col);
 /* ---------- 펫: 보스에게서 알을 얻고, 알을 펫 칸에 넣은 채 태핑하면 내 박자를 닮은 속성으로 깨어난다 ----------
    깨어난 펫은 그 속성에 맞는 박자를 칠 때마다 능력을 발현한다 */
 const PET_EL={
@@ -991,7 +1028,7 @@ function banner(s,col,small){if(small)banners=banners.filter(b=>!b.small);banner
 let mode='title',run=null,enemies=[];
 // 예전 저장분: 이미 포텐이 터진 패턴은 전리품으로 옮겨 둔다 (한 번만)
 save.motifs.forEach(m=>{if(m.lv>=1&&!save.trophies.some(t=>t.id===m.id)){const t=addTrophy(m,'potential');t.at=m.last||Date.now();t.seen=true}});
-function newRun(demo){const mh=10+(demo?0:gear().hp);return{demo,trance:0,tranceT:0,trophies:0,items:[],bossSpawned:false,bossDone:false,time:0,dist:0,scroll:0,speed:demo?3:0,hp:mh,maxHp:mh,gold:0,kills:0,wave:1,waveKills:0,waveNeed:10,spawned:0,breakT:0,chain:0,maxChain:0,lastGood:0,spawnT:1.5,hitstop:0,over:false,paused:false,shake:0,phrases:0,potentials:0,lastMotif:null}}
+function newRun(demo){const mh=10+(demo?0:gear().hp);return{demo,ws:newWs(),trance:0,tranceT:0,trophies:0,items:[],bossSpawned:false,bossDone:false,time:0,dist:0,scroll:0,speed:demo?3:0,hp:mh,maxHp:mh,gold:0,kills:0,wave:1,waveKills:0,waveNeed:10,spawned:0,breakT:0,chain:0,maxChain:0,lastGood:0,spawnT:1.5,hitstop:0,over:false,paused:false,shake:0,phrases:0,potentials:0,lastMotif:null}}
 run=newRun(true);
 function resetWorld(){enemies=[];fx=[];parts=[];texts=[];banners=[];cur=[];collected=new Set()}
 // 마지막 타격이 무엇이었나 (보스 드롭 확률에 쓰임): tap·mash·pattern(ti=재현 경지, 재현 아니면 -1)·potential
@@ -1143,7 +1180,7 @@ function endPhrase(){
   let html,col,quality,power;
   if(mash>=MASH&&!(m&&s>=MATCH)){
     // 난타 → 힘이 흩어짐: 아주 약하고, 기억하지 않는다
-    run.chain=0;run.mashes=(run.mashes||0)+1;tranceAdd(-.3);musicMuffle();
+    run.chain=0;run.mashes=(run.mashes||0)+1;run.ws.mashes++;tranceAdd(-.3);musicMuffle();
     const hp=handPos();burst(hp.x,hp.y,16,'#9a8f98',H*.45,H*.6);addFx({k:'ring',x:cx,y:fy-10*HK,r0:10*HK,r1:40*HK,col:'#8a7f88',w:3*HK,life:.3});
     const t=targetsIn(2);hitSrc={k:'mash',ti:-1};if(t[0])hurt(t[0],.15*Math.sqrt(keys.length),.2);
     sfx(140,.18,'sawtooth',.05,.5);banner('난타… 힘이 흩어졌다','#b9a9b4',true);
@@ -1167,6 +1204,7 @@ function endPhrase(){
     save.tiers=save.tiers||{};if(ti>=2&&!save.tiers[T.n]){save.tiers[T.n]=Date.now();setTimeout(()=>{banner(`새 경지 「${T.n}」 개방!`,T.col);sfx(659,.12);setTimeout(()=>sfx(988,.2),120)},350)}
     if(keys.length>(save.longest||0)){const first=!save.longest;save.longest=keys.length;if(!first&&keys.length>=5)setTimeout(()=>banner(`최장 재현 갱신 — ${keys.length}타!`,'#ffd84a',true),700)}
     run.longest=Math.max(run.longest||0,keys.length);
+    {const w=run.ws;w.reps++;w.sSum+=s;if(ti>w.best||(ti===w.best&&keys.length>w.bestLen)){w.best=ti;w.bestLen=keys.length}w.longest=Math.max(w.longest,keys.length);w.maxChain=Math.max(w.maxChain,run.chain)}
     const nm=m.lv?esc(m.name):'다듬어지는 패턴';
     html=`<div class="n" style="color:${col}"><span class="tierb" style="color:${T.col}">${T.n} ${keys.length}타 ×${T.m}</span>${nm}${m.lv?' Lv.'+m.lv:''}${run.chain>=2?` <span style="color:#ff9a3c">${run.chain}연속</span>`:''}</div>
       <div class="meters"><span>일정함 ${Math.round(s*100)}%</span><div class="cbar cyan"><i style="width:${s*100}%"></i></div>
@@ -1178,7 +1216,7 @@ function endPhrase(){
     flashRow(m);
   }else{
     // 처음 친 패턴 → 엉성한 공격, 새로 기억
-    run.chain=0;tranceAdd(.03);
+    run.chain=0;tranceAdd(.03);run.ws.news++;
     const nm={id:Date.now()+''+Math.random(),keys,iv,n:1,cons:.5,orig,cond:0,lv:0,name:'',color:'#ffffff',lineage:[],last:Date.now()};
     save.motifs.push(nm);
     if(save.motifs.length>14){save.motifs.sort((a,b)=>(b.lv*1000+b.cond+b.n*3+(b.last>Date.now()-6e4?50:0))-(a.lv*1000+a.cond+a.n*3+(a.last>Date.now()-6e4?50:0)));save.motifs.length=14}
@@ -1196,7 +1234,7 @@ function endPhrase(){
 }
 function potential(m){
   m.lv++;m.cond=0;m.name=motifName(m);m.color=COLORS[hashStr(m.keys.join()+m.lv)%COLORS.length];
-  run.potentials++;run.lastMotif=m;startOrbit(1.6);tranceAdd(.25);
+  run.potentials++;if(run.ws)run.ws.pots++;run.lastMotif=m;startOrbit(1.6);tranceAdd(.25);
   const tro=addTrophy(m,'potential');tro.seen=false;
   banner('포텐 폭발!','#7dff8a');banner(`「${m.name}」 Lv.${m.lv}`,m.color);setTimeout(()=>banner(`🏆 전리품 획득 — 태핑함에 보관`, '#ffd84a',true),900);
   run.shake=12;hero.glow=1.4;hero.glowCol=m.color;hero.cheer=1.6;
@@ -1244,17 +1282,32 @@ function petOnPhrase(keys,iv,power){
 }
 function bossDrop(e){
   const src=hitSrc,ti=src.k==='pattern'?src.ti:src.k==='potential'?5:-1;
-  const chance0=src.k==='potential'?.75:src.k==='pattern'?(ti>=0?Math.min(.95,.4+ti*.1):.25):.15;
-  const chance=chance0,p=eScreen(e);run.gold+=Math.round((20+run.wave*5)*(1+gear().gold/100));
-  eggDrop(e,src,ti);
-  if(Math.random()>chance){setTimeout(()=>{banner('보스 처치! 이번엔 빈손…','#d8cfe0',true);texts.push({s:'긴 패턴을 재현해 잡을수록 드롭↑',x:cx,y:fy-160*HK,size:12,col:'#f3e9d2',t:0,life:1.6})},500);return}
-  const it=rollItem(run.wave,ti);save.inv.push(it);run.items.push(it);
-  if(save.inv.length>60){const eqIds=new Set(Object.values(save.equip));const drop=save.inv.filter(x=>!eqIds.has(x.id)).sort((a,b)=>a.rar-b.rar||a.val-b.val)[0];if(drop)save.inv=save.inv.filter(x=>x!==drop)}
-  persist();
-  addFx({k:'chest',x:p.x,y:p.y,s:p.s,col:RAR[it.rar].col,life:1.4});
-  setTimeout(()=>{banner(`${RAR[it.rar].n} 「${it.name}」 획득!`,RAR[it.rar].col);toast(`🎒 ${it.name} — ${statTxt(it)} (장비에서 장착)`);
-    [523,659,784,1046,1318].slice(0,2+it.rar).forEach((f,i)=>setTimeout(()=>sfx(f,.13,'square',.05),i*90))},550);
+  run.gold+=Math.round((20+run.wave*5)*(1+gear().gold/100));eggDrop(e,src,ti);
+  setTimeout(()=>banner('보스 처치!','#ffd84a',true),400);
 }
+// 웨이브를 깨면: 이번 웨이브의 태핑을 평가하고 등급에 맞는 보물을 준다
+function waveEval(){
+  const w=run.ws,wave=run.wave,G=gradeWave(w),RW=REWARD[G.gi],got=[];run.ws=newWs();
+  if(w.reps&&Math.random()<RW.chance){const n=RW.n+(Math.random()<RW.extra?1:0);for(let i=0;i<n;i++)got.push(rollTreasure(G.gi,wave))}
+  got.forEach(it=>{save.inv.push(it);run.items.push(it)});trimInv();persist();(run.evals=run.evals||[]).push(G.gi);
+  setTimeout(()=>{if(run&&!run.over)showEval(wave,w,G,got)},900);
+}
+function showEval(wave,w,G,got){
+  run.paused=true;const Gd=GRADE[G.gi],T=w.best>=0?TIERS[w.best]:null,nx=w.best>=0?nextTier(w.bestLen):TIERS[1];
+  $('evTitle').textContent=`웨이브 ${wave} 태핑 평가`;$('evGrade').textContent=w.reps?Gd.n:'—';$('evGrade').style.color=w.reps?Gd.col:'#9a8f98';
+  $('evSub').innerHTML=T?`이번 웨이브의 경지 <b style="color:${T.col}">「${T.n}」</b> ${w.bestLen}타 재현`:'재현한 리듬이 없어요 — 같은 박자를 다시 쳐야 평가돼요';
+  const rows=[['최고 재현',T?`${T.n} ${w.bestLen}타`:'-'],['평균 일정함',w.reps?Math.round(G.avg*100)+'%':'-'],['재현 횟수',w.reps+'번'],['최대 연속',w.maxChain],['포텐 폭발',w.pots],['난타',w.mashes?`<span style="color:#ff8a7a">${w.mashes}번</span>`:'0']];
+  $('evRows').innerHTML=rows.map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('');
+  $('evTre').innerHTML='<div class="chest">🎁</div>';
+  $('evNext').innerHTML=nx?`다음: <b style="color:${nx.col}">${nx.min}타 이상</b>을 똑같이 재현하면 「${nx.n}」 — 더 좋은 보물 · 등급이 높을수록 무기가 잘 나와요`:'최고 경지! 일정함과 연속을 더 올리면 SS 보물';
+  show('evalS');[392,494,587].forEach((f,i)=>setTimeout(()=>sfx(f,.1,'square',.04),i*90));
+  setTimeout(()=>{
+    $('evTre').innerHTML=got.length?got.map((it,i)=>`<div class="tr" style="animation-delay:${i*.25}s"><img src="${iconFor(it)}" alt=""><div><span style="color:${RAR[it.rar].col}">${RAR[it.rar].n} · ${esc(it.name)}</span><small>${SLOTS[it.slot].n} · ${statTxt(it)}</small></div></div>`).join('')
+      :`<div class="tr"><div style="font-size:26px">📦</div><div>빈 상자…<small>${w.reps?'운이 없었어요. 등급을 올리면 반드시 보물이 나와요':'리듬을 재현해야 보물을 받아요'}</small></div></div>`;
+    if(got.length){const top=Math.max(...got.map(x=>x.rar));[523,659,784,1046,1318].slice(0,2+top).forEach((f,i)=>setTimeout(()=>sfx(f,.13,'square',.05),i*90))}else sfx(200,.12,'triangle',.04)
+  },800);
+}
+$('evalGo').onclick=()=>{show('none');if(run)run.paused=false;sfx(523,.06)};
 function spawnEnemy(){
   const w=run.wave,pool=['slime','slime','slime'];if(w>=2)pool.push('knight');if(w>=3)pool.push('bat','bat');if(w>=4)pool.push('knight');if(w>=5)pool.push('bat');
   const type=run.spawned===0&&w===1?'slime':pool[Math.random()*pool.length|0],T=ETYPES[type],hp=T.hp*(1+(w-1)*.22);
@@ -1280,7 +1333,7 @@ function update(dt){
   run.speed+=(target-run.speed)*Math.min(1,dt*6);run.scroll+=run.speed*dt;run.dist+=run.speed*dt;
   if(run.breakT>0)run.breakT-=dt;
   else if(run.waveKills>=run.waveNeed&&!run.bossDone){if(!run.bossSpawned&&!enemies.some(e=>!e.dead))spawnBoss()}
-  else if(run.waveKills>=run.waveNeed){banner(`웨이브 ${run.wave} 클리어!`,'#ffd84a');startOrbit(2.4);run.wave++;run.bossSpawned=false;run.bossDone=false;run.waveKills=0;run.waveNeed=10+run.wave*2;run.spawned=0;run.breakT=2.8;run.spawnT=2.4;setTimeout(()=>{banner(`웨이브 ${run.wave}`,'#ffffff');banner(MODES[(run.wave-1)%MODES.length].n+' 시점','#bfe0ff',true)},2300);run.hp=Math.min(run.maxHp,run.hp+2);renderWave();[523,659,784].forEach((f,i)=>setTimeout(()=>sfx(f,.14,'square',.05),i*110))}
+  else if(run.waveKills>=run.waveNeed){banner(`웨이브 ${run.wave} 클리어!`,'#ffd84a');startOrbit(2.4);waveEval();run.wave++;run.bossSpawned=false;run.bossDone=false;run.waveKills=0;run.waveNeed=10+run.wave*2;run.spawned=0;run.breakT=2.8;run.spawnT=2.4;setTimeout(()=>{banner(`웨이브 ${run.wave}`,'#ffffff');banner(MODES[(run.wave-1)%MODES.length].n+' 시점','#bfe0ff',true)},2300);run.hp=Math.min(run.maxHp,run.hp+2);renderWave();[523,659,784].forEach((f,i)=>setTimeout(()=>sfx(f,.14,'square',.05),i*110))}
   else if(run.spawned<run.waveNeed){run.spawnT-=dt;if(run.spawnT<=0){spawnEnemy();run.spawnT=Math.max(.8,2.4-run.wave*.2)*rand(.7,1.3)}}
   for(const e of enemies){
     const T=ETYPES[e.type];e.anim+=dt*(e.fly?8:4);if(e.flash>0)e.flash-=dt;if(e.gloat>0)e.gloat-=dt;if(e.bump>0)e.bump-=dt;
@@ -1506,18 +1559,18 @@ function openInv(from){
   $('invDoll').querySelectorAll('.slot').forEach(n=>n.remove());
   for(const[k,x,y]of DOLL){const b=document.createElement('button');b.className='slot';b.style.left=x+'%';b.style.top=y+'%';b.dataset.slot=k;
     const it=k==='pet'?P:itemById(eq[k]),name=k==='pet'?'펫':SLOTS[k].n;
-    if(it){b.classList.add('has');b.style.setProperty('--rc',k==='pet'?(it.el?PET_EL[it.el].col:'#f3e9d2'):RAR[it.rar].col);b.innerHTML=`<img src="${k==='pet'?petIcon(it):itemIcon(k,it.rar)}" alt=""><span>${name}</span>`}
+    if(it){b.classList.add('has');b.style.setProperty('--rc',k==='pet'?(it.el?PET_EL[it.el].col:'#f3e9d2'):RAR[it.rar].col);b.innerHTML=`<img src="${k==='pet'?petIcon(it):iconFor(it)}" alt="" style="${wMismatch(it)?'opacity:.35':''}"><span>${name}</span>`}
     else{b.classList.add('empty');b.innerHTML=`<img src="${k==='pet'?iconOf('egg','#cfd6e0'):itemIcon(k,0)}" alt=""><span>${name}</span>`}
     if(invSel&&invSel.t==='slot'&&invSel.slot===k)b.classList.add('sel');
     $('invDoll').appendChild(b)}
   drawDoll();
   $('invSum').innerHTML=`패턴 위력 <b style="color:#f3e9d2">+${G.pow}%</b> · 최대 체력 <b style="color:#f3e9d2">+${G.hp}</b> · 막기 <b style="color:#f3e9d2">${G.block}%</b> · 응축 <b style="color:#f3e9d2">+${G.cond}%</b> · 골드 <b style="color:#f3e9d2">+${G.gold}%</b> · 재현 보정 <b style="color:#f3e9d2">+${G.rhy}%p</b>`+
     (P&&P.el?`<br>펫 <b style="color:${PET_EL[P.el].col}">${esc(P.name)} Lv.${P.lv}</b> — ${PET_EL[P.el].cond}일 때 ${PET_EL[P.el].desc}`:'')+
-    `<br>아이템·펫 알은 웨이브마다 나오는 <b style="color:#ff8a7a">보스</b>를 패턴으로 쓰러뜨릴수록 잘 떨어져요.`;
+    `<br>아이템은 처음엔 없어요. <b style="color:#ffd84a">웨이브를 깰 때마다 태핑을 평가</b>받고, 도달한 경지가 높을수록 좋은 보물(무기 포함)을 받아요. 펫 알은 보스에게서.`;
   // 가방: 장착 안 한 것 + 장착한 것(E 표시), 펫/알 포함
   const eqIds=new Set(Object.values(eq));
   const all=[...save.pets.map(p=>({t:'pet',o:p,on:eqIds.has(p.id),r:p.el?4:3})),...save.inv.map(it=>({t:'item',o:it,on:eqIds.has(it.id),r:it.rar}))].sort((a,b)=>b.on-a.on||b.r-a.r||(b.o.val||0)-(a.o.val||0));
-  const cells=all.map(c=>`<button data-t="${c.t}" data-id="${c.o.id}" class="${c.on?'on':''}${invSel&&invSel.id===c.o.id?' sel':''}" style="border-color:${c.t==='pet'?(c.o.el?PET_EL[c.o.el].col:'#f3e9d2'):RAR[c.o.rar].col}" aria-label="${esc(c.t==='pet'?petName(c.o):c.o.name)}"><img src="${c.t==='pet'?petIcon(c.o):itemIcon(c.o.slot,c.o.rar)}" alt=""></button>`);
+  const cells=all.map(c=>`<button data-t="${c.t}" data-id="${c.o.id}" class="${c.on?'on':''}${invSel&&invSel.id===c.o.id?' sel':''}" style="border-color:${c.t==='pet'?(c.o.el?PET_EL[c.o.el].col:'#f3e9d2'):RAR[c.o.rar].col}" aria-label="${esc(c.t==='pet'?petName(c.o):c.o.name)}"><img src="${c.t==='pet'?petIcon(c.o):iconFor(c.o)}" alt=""></button>`);
   while(cells.length<12||cells.length%6)cells.push('<div class="blank"></div>');
   $('invBag').innerHTML=cells.join('');
   renderSel();show('inv');updateInvBadge();
@@ -1525,7 +1578,7 @@ function openInv(from){
 function renderSel(){
   const el=$('invSel'),eq=save.equip;let o=null,t=null;
   if(invSel){if(invSel.t==='slot'){t=invSel.slot==='pet'?'pet':'item';o=invSel.slot==='pet'?curPet():itemById(eq[invSel.slot])}else{t=invSel.t;o=t==='pet'?save.pets.find(p=>p.id===invSel.id):itemById(invSel.id)}}
-  if(!o){el.innerHTML=invSel&&invSel.t==='slot'?`<div class="tx">${invSel.slot==='pet'?'펫':SLOTS[invSel.slot].n} 칸이 비어 있어요.<small>아래 가방에서 골라 장착하세요</small></div>`:`<div class="tx">칸이나 가방의 물건을 눌러 보세요.<small>보스를 패턴으로 쓰러뜨리면 아이템과 펫 알을 얻어요</small></div>`;return}
+  if(!o){el.innerHTML=invSel&&invSel.t==='slot'?`<div class="tx">${invSel.slot==='pet'?'펫':SLOTS[invSel.slot].n} 칸이 비어 있어요.<small>아래 가방에서 골라 장착하세요</small></div>`:`<div class="tx">칸이나 가방의 물건을 눌러 보세요.<small>웨이브를 깨면 태핑 평가에 따라 보물을, 보스에게서 펫 알을 얻어요</small></div>`;return}
   const on=Object.values(eq).includes(o.id);
   if(t==='pet'){
     const E=o.el&&PET_EL[o.el],tot=EL_KEYS.reduce((a,k)=>a+o.style[k],0)||1;
@@ -1533,8 +1586,9 @@ function renderSel(){
       (E?`<small>${E.cond}로 칠 때 ${E.desc} · 경험 ${o.xp}/${6+o.lv*4}</small>`:`<small>펫 칸에 넣고 태핑하면 내 박자를 닮아 깨어나요</small><div class="eggbar">${EL_KEYS.map(k=>`<i title="${PET_EL[k].n}" style="width:${o.style[k]/tot*100}%;background:${PET_EL[k].col}"></i>`).join('')}</div><small>${EL_KEYS.map(k=>`${PET_EL[k].n} ${Math.round(o.style[k]/tot*100)}%`).join(' · ')}</small>`)+
       `</div><div class="bt"><button class="btn${on?' ghost':' primary'}" data-act="pet">${on?'해제':'데려가기'}</button></div>`;
   }else{
-    el.innerHTML=`<img src="${itemIcon(o.slot,o.rar)}" alt=""><div class="tx"><span style="color:${RAR[o.rar].col}">${RAR[o.rar].n} · ${esc(o.name)}</span><small>${SLOTS[o.slot].n} · ${statTxt(o)}${o.wave?` · 웨이브 ${o.wave} 보스`:''}</small></div>`+
-      `<div class="bt"><button class="btn${on?' ghost':' primary'}" data-act="eq">${on?'해제':'장착'}</button>${on?'':'<button class="btn ghost" data-act="drop">버리기</button>'}</div>`;
+    const mm=wMismatch(o);
+    el.innerHTML=`<img src="${iconFor(o)}" alt=""><div class="tx"><span style="color:${RAR[o.rar].col}">${RAR[o.rar].n} · ${esc(o.name)}</span><small>${SLOTS[o.slot].n} · ${statTxt(o)}${o.wave?` · 웨이브 ${o.wave} ${o.grade?o.grade+' 보물':'보물'}`:''}${mm?` · <b style="color:#ff8a7a">${WEAPONS[wtOf(o)].n} 전용 — 지금 무기(${WEAPONS[heroCfg().wp].n})에선 효과 없음</b>`:''}</small></div>`+
+      `<div class="bt">${mm&&!on?`<button class="btn ghost" disabled>${WEAPONS[wtOf(o)].n} 전용</button>`:`<button class="btn${on?' ghost':' primary'}" data-act="eq">${on?'해제':'장착'}</button>`}${on?'':'<button class="btn ghost" data-act="drop">버리기</button>'}</div>`;
   }
 }
 function invApplyHp(){if(run&&!run.demo&&!run.over){const mh=10+gear().hp;run.hp=Math.min(mh,run.hp+Math.max(0,mh-run.maxHp));run.maxHp=mh;updateHud()}}
@@ -1677,6 +1731,7 @@ addEventListener('pointerup',()=>{sw=null},{passive:true});addEventListener('poi
 document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(mode==='play'||mode==='dojo')padBurst(b.dataset.k,e.clientX,e.clientY);pressKey(b.dataset.k)}));
 addEventListener('keydown',e=>{
   if(e.key==='Enter'&&mode==='title'){startRun();return}
+  if($('evalS').classList.contains('on')){if(e.code==='Space'||e.key==='Enter'){e.preventDefault();$('evalGo').click()}return}
   if(e.code==='Space'&&(mode==='play'||mode==='title')){e.preventDefault();if(!e.repeat)cyclePad(1);return}
   const k=KEYMAP[e.code];if(k){e.preventDefault();if(!e.repeat){if((mode==='play'&&curPad().keys.includes(k))||mode==='dojo')padBurst(k);pressKey(k)}return}
   if(e.key==='Escape'&&mode==='watch'){endWatch();return}
