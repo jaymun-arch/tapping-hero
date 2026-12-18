@@ -769,7 +769,7 @@ function fillO(col,lw){ctx.fillStyle=col;ctx.fill();ctx.lineWidth=lw;ctx.strokeS
 
 /* ---------- 그림 자산 (스프라이트 시트) ---------- */
 const IMG={};let atlas=null,ready=false;
-fetch('assets/atlas.json').then(r=>r.json()).then(a=>{atlas=a;return Promise.all(['h4dir','hact','hair','h6','monsters','props','bg1','bg2','bg3'].map(n=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src='assets/'+n+'.png';IMG[n]=im})))}).then(()=>{buildGround();ready=true}).catch(()=>{});
+fetch('assets/atlas.json').then(r=>r.json()).then(a=>{atlas=a;return Promise.all(['hero20','h6','monsters','props','bg1','bg2','bg3'].map(n=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src='assets/'+n+'.png';IMG[n]=im})))}).then(()=>{buildGround();ready=true}).catch(()=>{});
 // 시트의 한 조각을 바닥 중앙 기준(x, baseY)으로 높이 h에 맞춰 그림. 그린 너비를 돌려줌
 function drawSpr(sheet,name,x,baseY,h,flip,alpha){if(!ready)return 0;return drawBox(IMG[sheet],atlas[sheet][name],x,baseY,h,flip,alpha)}
 // 프레임 배열(애니메이션)에서 i번째 그리기
@@ -891,18 +891,11 @@ const hero={tapKey:'7',cheer:0,swT:0,swDur:.14,a0:-1.45,a1:-1.45,lunge:0,jump:0,
 function swordAngle(){if(hero.victory>0)return -Math.PI/2-.25+Math.sin(run.time*5)*.06;if(hero.spin>0)return -1.45+(1-hero.spin/.4)*Math.PI*4;if(hero.swT>0){const p=1-hero.swT/hero.swDur;return hero.a0+(hero.a1-hero.a0)*p}return -1.45+Math.sin(run.time*3)*.04}
 const heroLift=()=>hero.jump*F/CAM+hero.lunge*HK*2;
 function heroView(){const a=wrapA(cam.yaw),d=Math.abs(a)*180/Math.PI;return{v:d<22.5?'back':d<67.5?'b34':d<112.5?'side':'front',flip:a>0.01&&d<150,a,d}}
-function handPos(){const{flip}=heroView();return{x:cx+(flip?-1:1)*22*HK,y:fy-heroLift()-85*HK}}
+function handPos(){const{flip,v}=heroView();return{x:cx+(flip&&v!=='back'?-1:1)*24*HK,y:fy-heroLift()-55*HK}}
 // 동작 재생: 우선순위가 같거나 높으면 끼어듦 (탭 공격 1 < 패턴 공격 2 < 피격 3)
 function playAct(name,dur,pri){const c=hero.act;if(c&&c.pri>pri&&run.time-c.t0<c.dur)return;hero.act={name,t0:run.time,dur,pri}}
 const ACT_OF={rush:'thrust',spin:'swing',smash:'jump',rise:'throw'};
 // 키마다 다른 한 번 치기 동작 (옆·3/4·앞 시점). [행, 칸] 목록. 뒤쫓기·탑다운 시점은 기존 시트를 쓴다
-const TAP_ANIM={
-  '7':[['hatk6_r2',0],['hatk6_r2',1],['hatk6_r2',2],['hatk6_r2',3]],          // 상단: 들어 올려 내려 베기
-  '8':[['hatk6_r0',1],['hatk6_r0',2],['hatk6_r0',3],['hatk6_r0',5]],          // 찌르기
-  '4':[['hatk6_r2',3],['hatk6_r2',4],['hatk6_r2',4],['hatk6_r2',5]],          // 하단: 낮게 쓸기
-  '5':[['hatk6_r1',1],['hatk6_r1',2],['hatk6_r1',3],['hatk6_r1',5]],          // 강타: 크게 휘두르기
-  '1':[['hatk6_r1',2],['hatk6_r0',4],['hatk6_r1',3],['hatk6_r1',5]],          // 회전: 한 바퀴 돌며 베기
-  '2':[['hrun6_r1',3],['hrun6_r1',4],['hrun6_r1',5],['hrun6_r1',5]]};        // 도약
 const TAP_PRI='125487';
 const tapKeyOf=tok=>[...TAP_PRI].find(c=>tok.includes(c))||tok[0];
 const pet={x:0,y:0,bob:0,cast:0,castCol:'#fff'};
@@ -918,33 +911,24 @@ function drawPet(){
   if(im.complete&&im.width){ctx.save();ctx.translate(pet.x,pet.y);ctx.rotate(wob);ctx.imageSmoothingEnabled=false;ctx.drawImage(im,-sz/2,-sz,sz,sz);ctx.restore()}
 }
 function drawHero(){
-  const{v,flip,a,d}=heroView(),now=run.time,running=run.speed>.5&&!run.over&&hero.victory<=0;
-  const top=cam.h>2.7,adir=d<45?'up':d>135?'down':a>0?'left':'right';
+  const{v,flip}=heroView(),now=run.time,running=run.speed>.5&&!run.over&&hero.victory<=0;
   const bob=running?Math.abs(Math.cos(hero.runT*11))*1.5:0,hh=125*HK,base=fy-heroLift()-bob*HK;
   ell(cx,fy+2*HK,30*HK*(1-hero.jump*.3),7*HK,'rgba(20,50,20,.3)');
   if(hero.glow>0){ctx.globalAlpha=Math.min(.5,hero.glow);ell(cx,base-hh*.45,hh*.5,hh*.58,hero.glowCol);ctx.globalAlpha=1}
   let act=hero.act;if(act&&now-act.t0>=act.dur)hero.act=act=null;
-  let sheet,name,fr,fl=false,size=hh,by=base;
-  if(run.over){sheet='hact';name='defeat';fr=Math.min(7,Math.floor((now-hero.deadT0)*7));fl=flip}
-  else if(hero.victory>0&&hero.cheer>0){sheet='h6';name='react6_r0';fr=Math.floor(now*5)%2}  // 포텐 폭발: 만세
-  else if(hero.victory>0){sheet='hact';name='win';fr=Math.floor(now*9)%8}
-  else if(act){const p=(now-act.t0)/act.dur;
-    if(act.name==='atk'){
-      if(top){sheet='hair';name='airatk_'+adir;fr=Math.floor(p*10)}
-      else if(v!=='back'&&TAP_ANIM[hero.tapKey]){const A=TAP_ANIM[hero.tapKey],f=A[Math.min(A.length-1,Math.floor(p*A.length))];sheet='h6';name=f[0];fr=f[1];fl=flip}
-      else{sheet='h4dir';name='atk_'+(v==='front'?'down':v==='side'?(flip?'left':'right'):'up');fr=Math.floor(p*10);if(v==='b34'){sheet='hact';name='thrust';fr=Math.floor(p*8);fl=flip}}
-    }else{sheet='hact';name=act.name;fr=Math.min(7,Math.floor(p*8));fl=flip}
-  }else{
-    const dash=running&&run.chain>=2&&performance.now()-run.lastGood<2600;
-    if(top){sheet='hair';name='air_'+adir;fr=running?Math.floor(hero.runT*14)%10:0}
-    else if(v==='b34'){sheet='hact';name='run_b34';fr=running?Math.floor(hero.runT*11)%8:0;fl=flip}
-    else if(dash){sheet='hact';name='dash';fr=Math.floor(hero.runT*12)%8;fl=flip}
-    else{sheet='h4dir';name='mv_'+(v==='front'?'down':v==='side'?(flip?'left':'right'):'up');fr=running?Math.floor(hero.runT*14)%10:0}
-  }
-  if(sheet==='hair'){size=hh*.95;by=base+18*HK}
-  const alpha=hero.flash>0&&Math.floor(hero.flash*20)%2?.35:1;
-  const ok=sheet==='h6'?drawH6(name,fr,'hero',cx,by,size*.92,fl,alpha):drawFrame(sheet,name,fr,cx,by,size,fl,alpha);
-  if(!ok){ctx.fillStyle='#e08a2a';ctx.fillRect(cx-hh*.15,base-hh,hh*.3,hh)}
+  // 주인공: 20프레임 시트(assets/hero20.png, 칸 80px, 5열) — 0–3 대기 · 4–9 달리기 · 10–15 찌르기 · 16–19 승리
+  let f,rot=0,ox=0,fl=v==='back'?false:flip;
+  if(run.over){f=11;rot=Math.min(1,(now-hero.deadT0)*2.5)*Math.PI/2}
+  else if(hero.victory>0)f=16+Math.floor(now*8)%4;
+  else if(act&&act.name==='hurt'){f=11;ox=-Math.sin(Math.min(1,(now-act.t0)/act.dur)*Math.PI)*8*HK}
+  else if(act){const p=(now-act.t0)/act.dur;f=10+Math.min(5,Math.floor(p*6));if(p<.5&&f<12)f=12}
+  else if(running)f=4+Math.floor(hero.runT*(run.chain>=2?15:12))%6;
+  else f=Math.floor(now*4)%4;
+  if(hero.spin>0)fl=Math.floor(now*16)%2?!fl:fl;                       // 회전: 좌우로 휙휙
+  const alpha=hero.flash>0&&Math.floor(hero.flash*20)%2?.35:1,im=IMG.hero20,bh=hh*1.2;
+  if(im&&im.width){ctx.save();ctx.globalAlpha=alpha;ctx.translate(cx+(fl?-ox:ox),base+bh*5/80);if(rot)ctx.rotate(fl?-rot:rot);if(fl)ctx.scale(-1,1);
+    ctx.drawImage(im,(f%5)*80,(f/5|0)*80,80,80,-bh/2,-bh,bh,bh);ctx.restore()}
+  else{ctx.fillStyle='#e08a2a';ctx.fillRect(cx-hh*.15,base-hh,hh*.3,hh)}
 }
 
 /* ---------- 이펙트 ---------- */
@@ -1472,9 +1456,9 @@ let invBack='title',invSel=null; // invSel: {t:'item'|'pet'|'slot', id|slot}
 const DOLL=[['helm',50,3],['charm',50,25],['weapon',15,30],['cape',85,30],['armor',50,47],['boots',50,73],['pet',15,73]];
 function drawDoll(){
   const c=$('dollCv'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(!ready)return;
-  const fr=atlas.h4dir&&atlas.h4dir.mv_down&&atlas.h4dir.mv_down[0];if(!fr)return;
+  const im=IMG.hero20;if(!im||!im.width)return;const fr=[6,14,64,66]; // 0번 프레임(대기)에서 몸이 있는 부분
   const h=c.height*.98,w=h*fr[2]/fr[3],ox=(c.width-w)/2,o=document.createElement('canvas');o.width=c.width;o.height=c.height;const y=o.getContext('2d');y.imageSmoothingEnabled=false;
-  y.drawImage(IMG.h4dir,fr[0],fr[1],fr[2],fr[3],ox,c.height-h,w,h);y.globalCompositeOperation='source-in';y.fillStyle='#8a1e24';y.fillRect(0,0,c.width,c.height);
+  y.drawImage(im,fr[0],fr[1],fr[2],fr[3],ox,c.height-h,w,h);y.globalCompositeOperation='source-in';y.fillStyle='#8a1e24';y.fillRect(0,0,c.width,c.height);
   x.imageSmoothingEnabled=false;x.globalAlpha=.85;for(const[dx,dy]of[[-2,0],[2,0],[0,-2],[0,2]])x.drawImage(o,dx,dy);
   x.globalCompositeOperation='source-in';x.fillStyle='#d9b98a';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-over';x.globalAlpha=1;x.drawImage(o,0,0);
 }
