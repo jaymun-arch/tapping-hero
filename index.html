@@ -195,6 +195,12 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
 #push span{font-size:10px;color:#f3e9d2;text-shadow:0 1px 0 #000;white-space:nowrap}
 #push.p3 .pb i.on{animation:pushPulse .5s steps(2) infinite}
 @keyframes pushPulse{50%{background:#ffe27a}}
+#demoCap{position:fixed;z-index:40;left:calc((100% - 340px)/2);bottom:28px;transform:translateX(-50%);width:min(560px,calc(100% - 380px));padding:10px 14px;background:rgba(26,17,25,.9);border:3px solid var(--gold);box-shadow:0 4px 0 #120b11;color:#f3e9d2;font-size:13px;line-height:1.5;pointer-events:none}
+#demoCap b{display:block;font-weight:400;font-size:16px;color:var(--gold);margin-bottom:2px}
+#demoBar{position:fixed;z-index:41;left:16px;bottom:16px;display:flex;gap:6px}
+#demoBar button,#demoBar a{font:inherit;font-size:12px;padding:6px 10px;color:#f3e9d2;background:#4a2f55;border:2px solid var(--edge);text-decoration:none;cursor:pointer}
+#demoBar .tag{background:#d04b3a}
+@media (max-width:820px),(max-aspect-ratio:1/1){#demoCap{left:50%;bottom:auto;top:206px;width:calc(100% - 24px);font-size:11px;padding:6px 10px}#demoCap b{font-size:13px}#demoBar{top:auto;left:auto;bottom:calc(clamp(180px,32vh,300px) + 66px);right:8px}}
 #trance i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ffffff,#ffd84a 40%,#ff7ab0)}
 #trance b{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-weight:400;font-size:10px;white-space:nowrap;color:#f3e9d2;text-shadow:0 1px 0 #000}
 #trance.hi{box-shadow:0 0 10px #ffd84a}
@@ -673,8 +679,10 @@ function curPet(){return(save.pets||[]).find(p=>p.id===(save.equip||{}).pet)}
 function newEgg(wave){return{id:'p'+Date.now()+Math.random(),el:null,lv:0,xp:0,prog:0,style:{fire:0,water:0,thunder:0,wind:0},name:'',at:Date.now(),wave}}
 /* ---------- 저장 ---------- */
 const SAVE='tappingHero.v4';
-function persist(){try{localStorage.setItem(SAVE,JSON.stringify(save))}catch(e){}}
-function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&Array.isArray(s.motifs))return s}catch(e){}return{name:'',motifs:[],trophies:[],best:0,bestBp:0,runs:0,shared:0,taps:0}}
+// ?demo = 자동 시연: 저장을 건드리지 않는다 (메모리 안에서만 진행, 매번 새로 시작)
+const DEMO=/[?&]demo\b/.test(location.search);
+function persist(){if(DEMO)return;try{localStorage.setItem(SAVE,JSON.stringify(save))}catch(e){}}
+function loadSave(){if(DEMO)return{name:'시연',motifs:[],trophies:[],best:0,bestBp:0,runs:0,shared:0,taps:0,hero:{sex:'m',wp:'spear'},pad:'two',pushTip:1,mashTip:1};try{const s=JSON.parse(localStorage.getItem(SAVE));if(s&&Array.isArray(s.motifs))return s}catch(e){}return{name:'',motifs:[],trophies:[],best:0,bestBp:0,runs:0,shared:0,taps:0}}
 let save=loadSave();
 if(!Array.isArray(save.trophies))save.trophies=[];
 if(!Array.isArray(save.inv))save.inv=[];
@@ -1937,6 +1945,48 @@ if(window.ResizeObserver){const ro=new ResizeObserver(measureView);ro.observe($(
 addEventListener('load',measureView);
 addEventListener('resize',resize);
 resize();goTitle();if(incoming)openDojo();requestAnimationFrame(frame);
+/* ---------- 자동 시연 (?demo): 게임이 혼자 플레이하며 단계마다 설명을 띄운다 ---------- */
+if(DEMO)demoStart();
+async function demoStart(){
+  LG.on=false;$('login').classList.add('out','off');
+  document.body.insertAdjacentHTML('beforeend','<div id="demoCap"><b></b><span></span></div><div id="demoBar"><span class="tag" style="padding:6px 10px;font-size:12px;background:#d04b3a;border:2px solid #120b11">시연 중</span><button id="demoSnd">🔊 소리 켜기</button><a href="./">▶ 직접 플레이</a></div>');
+  $('demoSnd').onclick=()=>{unlockAudio();$('demoSnd').textContent='🔊 소리 켜짐';$('demoSnd').disabled=true};
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms)),cap=(t,d)=>{$('demoCap').querySelector('b').textContent=t;$('demoCap').querySelector('span').innerHTML=d};
+  const evalOpen=()=>$('evalS').classList.contains('on');
+  async function handleEval(){if(!evalOpen())return false;cap('웨이브 평가','이번 웨이브에서 오른 <b style="display:inline;font-size:inherit">경지</b>·일정함·연속으로 등급을 매기고, 등급이 높을수록 좋은 보물이 나와요');await sleep(4200);$('evalGo').click();await sleep(600);return true}
+  function tap(k){const b=document.querySelector(`#kpad [data-k="${k}"]`),r=b&&b.getBoundingClientRect();padBurst(k,r?r.left+r.width/2:undefined,r?r.top+r.height/2:undefined);pressKey(k)}
+  async function phrase(keys,iv){for(let i=0;i<keys.length;i++){if(evalOpen())return;tap(keys[i]);if(i<keys.length-1)await sleep(iv[i])}await sleep(PHRASE_END+650)}
+  // 돌 때마다 다른 리듬 (같은 리듬이면 두 번째 바퀴의 "처음 친 리듬"이 이미 아는 리듬이 된다)
+  const PA=[{k:['7','8','8','7','4','5'],iv:[300,150,150,450,170]},{k:['8','8','7','5','5','4'],iv:[150,420,170,150,420]},{k:['4','7','7','8','5','8'],iv:[420,140,140,300,160]}];
+  const PB=[{k:['7','7','8','4','4','5','8','7'],iv:[160,160,420,160,160,420,300]},{k:['5','4','4','7','8','8','5','4'],iv:[300,150,150,420,150,150,300]},{k:['8','7','8','7','5','4','5','4'],iv:[140,140,400,140,140,400,140]}];
+  // 보스가 나타나면 그때 설명을 바꾼다
+  let bossSeen=null;setInterval(()=>{const b=run&&enemies.find(e=>e.boss&&!e.dead);if(b&&b!==bossSeen){bossSeen=b;cap('보스 등장 — 패턴으로 잡아요','이번 웨이브 처치 수를 채우면 보스가 나와요. 보스에게 단타는 거의 안 통해서, 재현한 리듬으로 잡아야 웨이브가 끝나요')}},300);
+  const loop=async n=>{const A=PA[n%3],B=PB[n%3];
+    startRun();run.maxHp=run.hp=99;run.waveNeed=7;renderWave();updateHud();
+    const keep=setInterval(()=>{if(run&&!run.demo&&!run.over)run.hp=run.maxHp},400);
+    cap('① 고요 — 가끔 나오는 적을 단타로','처음엔 적이 가끔 한 마리씩만 나와요. 키 하나만 톡톡 쳐도 싸울 수 있어요 — 손 풀기·연습 구간');
+    for(let i=0;i<3;i++){await sleep(1300);tap(i%2?'8':'7')}await sleep(1500);
+    cap('② 나만의 리듬 만들기','"탁 — 탁탁 — 탁 — 탁탁"처럼 박자를 정해 칩니다. 처음 친 리듬은 엉성하지만 <b style="display:inline;font-size:inherit;color:#7dff8a">기억</b>돼요');
+    await phrase(A.k,A.iv);
+    cap('③ 똑같이 다시 치면 → 젬','같은 박자로 다시 치면 위의 입력 줄에서 키 묶음이 <b style="display:inline;font-size:inherit;color:#5fe1ff">젬</b> 하나로 모이고 응축이 차올라요. 세 번째부터는 치는 중에도 오라가 감싸요');
+    for(let i=0;i<3;i++)await phrase(A.k,A.iv);
+    cap('④ 난타는 통하지 않는다','마구 두드리면 힘이 흩어져 헛손질만 나요 — 빠르기보다 리듬');
+    for(let i=0;i<12;i++){tap('7845'[i%4]);await sleep(60+Math.random()*40)}await sleep(PHRASE_END+900);
+    cap('⑤ 웨이브 밀어넣기 — 쇄도','한번 쓸어 보고 싶을 때 적을 최대 3단계까지 밀어 넣어요. 속도·출현·골드가 오르고 보스도 빨리 와요 (PC E/Q · 휴대폰 위아래로 쓸기)');
+    for(let v=1;v<=3;v++){await sleep(700);setPush(v)}await sleep(900);
+    cap('⑥ 빠르고 정확하게 → 몰입 · 하늘 시점','같은 리듬을 정확히 이어 치면 몰입이 올라 카메라가 하늘로 오르고, 응축이 100%가 되면 포텐이 터져요');
+    for(let i=0;i<6&&!evalOpen();i++){await phrase(A.k,A.iv.map(v=>v*.85));if(run.lastMotif&&run.lastMotif.lv&&i>=2)break}
+    if(await handleEval()){}
+    cap('⑦ 더 긴 리듬 = 높은 경지','8타를 재현하면 「비기」 — 경지가 오를수록 기술이 커집니다 (창: 잔상 연격 · 쌍창 난무 · 대지 가르기…)');
+    for(let i=0;i<4&&!evalOpen();i++)await phrase(B.k,B.iv);
+    if(!evalOpen()&&!enemies.some(e=>e.boss&&!e.dead))cap('⑧ 처치 수를 채우면 보스','쇄도 상태에서 리듬으로 적을 쓸어 담아요. 정해진 수를 잡으면 보스가 나와요');
+    for(let i=0;i<14&&!evalOpen();i++)await phrase(i%2?A.k:B.k,i%2?A.iv:B.iv);
+    await handleEval();
+    cap('⑨ 다시 고요로','지치면 되돌려서 쉬어 가요. 속도는 내가 정합니다');setPush(0);await sleep(3500);
+    clearInterval(keep);
+  };
+  await sleep(600);for(let n=0;;n++)await loop(n);
+}
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
