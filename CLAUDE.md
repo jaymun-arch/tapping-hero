@@ -108,3 +108,11 @@
 - 카메라: `updateCam`에서 웨이브 시점 높이를 몰입만큼(smoothstep) 4.2까지 끌어올리고 천천히 맴돈다 → 2.7을 넘으면 주인공이 공중 시점 시트(hair)로 바뀐다. 단계 .35/.7/.95에서 배너.
 - 화면: `drawTrance`(후광·빛살·빛가루·.7 이상 금빛 테), 공격 연출 크기 ×(1+몰입×.8), 몰입 .5↑ 큰 고리, .7↑ 맞는 순간 슬로모션. 오른쪽 세로 막대 `#trance`.
 - 음악: 탭 소리는 지금 화음의 구성음으로(`tapTone`, 키→근음·3도·5도…) — 무엇을 쳐도 음악과 어울린다. 재현하면 다음 마디 첫 박부터 **내 박자를 종소리로 되받아** 친다(`music.echo`, 그 마디 호른은 쉼). 몰입이 층(`wave` 대신 `max(wave, 1+몰입×4)`)과 템포(+14 BPM)를 올리고, .7↑ 높은 합창·심벌, .95↑ 금관 옥타브. 난타는 `musicMuffle`(로우패스로 먹먹하게), 단계 돌파·포텐은 `musicHit`.
+
+## PC 조작: 방향키가 기본 (2026-12-18)
+- `KB` = `(hover:hover) and (pointer:fine)` → `body.kb`. 키 매핑은 `KEYMAP`에 더했다: ← 7 · → 8 · ↓ 4 · ↑ 5 · Z 1 · X 2 (숫자·UIJK도 그대로 된다).
+- 1×2 = ← →, 2×2 = ← → ↓ ↑ (판이 방향키 모양: ↑ 위, ← ↓ → 아래), 3×2 = + Z X. CSS는 `.kb #kpad.two/.three`의 grid-template-areas.
+- 화면에 보이는 키 글자는 모두 `kg(k)`를 거친다(버튼·릴 키캡·패턴 칩 `rnHTML`·`beatText`·도장 메시지·판 전환 토스트 `PAD_MSG_KB`). 저장되는 패턴은 여전히 숫자 키('7845…')라 휴대폰과 기록이 섞여도 같다.
+
+## 작업 마무리 규칙
+- 게임 개발 요청을 끝내면 push 후 **바로 플레이할 수 있는 링크**를 준다: https://tapping-hero.vercel.app (main 푸시 → Vercel 자동 배포. 배포 상태는 `gh api repos/jaymun-arch/tapping-hero/commits/<sha>/status`로 확인).
