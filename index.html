@@ -157,6 +157,12 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
 .skc .top b{font-weight:400;font-size:15px}
 .meta{font-size:11px;color:var(--dim);line-height:1.6}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sexrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sexrow .btn.on,.wp.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.wps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wp{background:#1f1522;border:3px solid var(--edge);padding:6px 4px 8px;cursor:pointer;font:inherit;color:var(--ink,#f3e9d2);display:flex;flex-direction:column;align-items:center;gap:2px}
+.wp canvas{width:100%;aspect-ratio:1;image-rendering:pixelated}
+.wp b{font-weight:400;font-size:16px}.wp small{font-size:10px;color:var(--dim)}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .row3 .btn{padding:10px 4px}
 /* 보스 체력 막대 */
@@ -336,6 +342,7 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
     <div class="logo"><small>TAPPING HERO</small><h1>태핑히어로</h1><p>손끝에 남은 리듬이, 나만의 공격이 된다</p></div>
     <div class="inb" id="inBanner" hidden></div>
     <button class="btn primary" id="startBtn">달리기 시작</button>
+    <button class="btn" id="tChara">🧑 캐릭터 · <span id="tCharaN"></span></button>
     <div class="row3"><button class="btn" id="tSkills">기억 카드</button><button class="btn" id="tVault">🏆 태핑함 <span id="tVaultN"></span></button><button class="btn" id="tInv">🎒 장비 <span id="tInvN"></span></button></div>
     <button class="btn" id="installBtn" hidden>📲 휴대폰에 앱으로 설치</button>
     <div class="how">
@@ -384,6 +391,16 @@ h2{font-size:24px;font-weight:400;color:var(--gold)}
     <div id="skList" style="display:flex;flex-direction:column;gap:10px"></div>
     <p class="sub" id="spreadTxt"></p>
     <button class="btn ghost" id="skBack">닫기</button>
+  </div>
+</section>
+
+<section id="chara" class="screen">
+  <div class="card px">
+    <h2>캐릭터 고르기</h2>
+    <div class="sexrow"><button class="btn" data-sex="m">🧑 남자</button><button class="btn" data-sex="f">👩 여자</button></div>
+    <div class="wps" id="wpList"></div>
+    <p class="sub" id="wpDesc"></p>
+    <button class="btn primary" id="charaGo">이걸로 출발</button>
   </div>
 </section>
 
@@ -769,7 +786,7 @@ function fillO(col,lw){ctx.fillStyle=col;ctx.fill();ctx.lineWidth=lw;ctx.strokeS
 
 /* ---------- 그림 자산 (스프라이트 시트) ---------- */
 const IMG={};let atlas=null,ready=false;
-fetch('assets/atlas.json').then(r=>r.json()).then(a=>{atlas=a;return Promise.all(['hero20','h6','monsters','props','bg1','bg2','bg3'].map(n=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src='assets/'+n+'.png';IMG[n]=im})))}).then(()=>{buildGround();ready=true}).catch(()=>{});
+fetch('assets/atlas.json').then(r=>r.json()).then(a=>{atlas=a;return Promise.all(['heroes/m_sword','heroes/m_spear','heroes/m_bow','heroes/f_sword','heroes/f_spear','heroes/f_bow','h6','monsters','props','bg1','bg2','bg3'].map(n=>new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src='assets/'+n+'.png';IMG[n]=im})))}).then(()=>{buildGround();ready=true}).catch(()=>{});
 // 시트의 한 조각을 바닥 중앙 기준(x, baseY)으로 높이 h에 맞춰 그림. 그린 너비를 돌려줌
 function drawSpr(sheet,name,x,baseY,h,flip,alpha){if(!ready)return 0;return drawBox(IMG[sheet],atlas[sheet][name],x,baseY,h,flip,alpha)}
 // 프레임 배열(애니메이션)에서 i번째 그리기
@@ -896,6 +913,13 @@ function handPos(){const{flip,v}=heroView();return{x:cx+(flip&&v!=='back'?-1:1)*
 function playAct(name,dur,pri){const c=hero.act;if(c&&c.pri>pri&&run.time-c.t0<c.dur)return;hero.act={name,t0:run.time,dur,pri}}
 const ACT_OF={rush:'thrust',spin:'swing',smash:'jump',rise:'throw'};
 // 키마다 다른 한 번 치기 동작 (옆·3/4·앞 시점). [행, 칸] 목록. 뒤쫓기·탑다운 시점은 기존 시트를 쓴다
+/* ---------- 캐릭터·무기: 남·여 × 검·창·활. 무기가 사거리·위력·타격 연출을 바꾼다 ---------- */
+const WEAPONS={
+  sword:{n:'검',tag:'근접 · 강타',desc:'가까이 붙어 크게 벤다. 사거리는 짧지만 한 방이 세고, 베기 궤적이 적을 가른다.',range:-.5,dmg:1.3,pm:1.15,col:'#ffe9a8'},
+  spear:{n:'창',tag:'중거리 · 균형',desc:'찌르고 던진다. 사거리와 위력이 고르다.',range:0,dmg:1,pm:1,col:'#ffffff'},
+  bow:{n:'활',tag:'원거리 · 화살 비',desc:'멀리서 먼저 쏜다. 한 발은 약하지만 나는 적도 잘 맞히고, 화살 비가 여러 적을 덮는다.',range:3,dmg:.8,pm:.9,col:'#c8f0ff'}};
+const heroCfg=()=>save.hero||{sex:'m',wp:'spear'},WPN=()=>WEAPONS[heroCfg().wp]||WEAPONS.spear;
+const heroImg=(c=heroCfg())=>IMG['heroes/'+c.sex+'_'+c.wp];
 const TAP_PRI='125487';
 const tapKeyOf=tok=>[...TAP_PRI].find(c=>tok.includes(c))||tok[0];
 const pet={x:0,y:0,bob:0,cast:0,castCol:'#fff'};
@@ -916,7 +940,7 @@ function drawHero(){
   ell(cx,fy+2*HK,30*HK*(1-hero.jump*.3),7*HK,'rgba(20,50,20,.3)');
   if(hero.glow>0){ctx.globalAlpha=Math.min(.5,hero.glow);ell(cx,base-hh*.45,hh*.5,hh*.58,hero.glowCol);ctx.globalAlpha=1}
   let act=hero.act;if(act&&now-act.t0>=act.dur)hero.act=act=null;
-  // 주인공: 20프레임 시트(assets/hero20.png, 칸 80px, 5열) — 0–3 대기 · 4–9 달리기 · 10–15 찌르기 · 16–19 승리
+  // 주인공: 20프레임 시트(assets/heroes/{남여}_{무기}.png, 칸 80px, 5열) — 0–3 대기 · 4–9 달리기 · 10–15 찌르기 · 16–19 승리
   let f,rot=0,ox=0,fl=v==='back'?false:flip;
   if(run.over){f=11;rot=Math.min(1,(now-hero.deadT0)*2.5)*Math.PI/2}
   else if(hero.victory>0)f=16+Math.floor(now*8)%4;
@@ -925,7 +949,7 @@ function drawHero(){
   else if(running)f=4+Math.floor(hero.runT*(run.chain>=2?15:12))%6;
   else f=Math.floor(now*4)%4;
   if(hero.spin>0)fl=Math.floor(now*16)%2?!fl:fl;                       // 회전: 좌우로 휙휙
-  const alpha=hero.flash>0&&Math.floor(hero.flash*20)%2?.35:1,im=IMG.hero20,bh=hh*1.2;
+  const alpha=hero.flash>0&&Math.floor(hero.flash*20)%2?.35:1,im=heroImg(),bh=hh*1.2;
   if(im&&im.width){ctx.save();ctx.globalAlpha=alpha;ctx.translate(cx+(fl?-ox:ox),base+bh*5/80);if(rot)ctx.rotate(fl?-rot:rot);if(fl)ctx.scale(-1,1);
     ctx.drawImage(im,(f%5)*80,(f/5|0)*80,80,80,-bh/2,-bh,bh,bh);ctx.restore()}
   else{ctx.fillStyle='#e08a2a';ctx.fillRect(cx-hh*.15,base-hh,hh*.3,hh)}
@@ -1012,15 +1036,18 @@ function swingTok(tok){const has=c=>tok.includes(c);
   if(has('5')){swing(-2.6,.9,.18);run.shake=Math.max(run.shake,2)}else if(has('7'))swing(1,-2.5);else if(has('8')){swing(-.4,-.4,.12);hero.lunge=Math.max(hero.lunge,5)}else if(has('4'))swing(.3,1.6);else if(has('2'))swing(1.2,-2.7,.22);}
 // 한 번 두드릴 때마다 나가는 기본 동작 (약함: 패턴이 진짜 힘)
 function basicAction(tok){
-  const has=c=>tok.includes(c),chord=tok.length>1,range=1.6+(has('8')?.8:0);
+  const has=c=>tok.includes(c),chord=tok.length>1,Wp=WPN(),wp=heroCfg().wp,range=Math.max(.9,1.6+(has('8')?.8:0)+Wp.range);
   // 0.6초에 4번 이상(초당 6~7번) 두드리면 힘이 빠진다 (난타 피로)
   tapLog.push(performance.now());const rate=tapRate(),fat=rate<=3?1:clamp(1-(rate-3)*.22,.1,1);
-  let dmg=(.45+(chord?.2:0))*tierMult([tok])*fat;
+  let dmg=(.45+(chord?.2:0))*tierMult([tok])*fat*Wp.dmg;
   if(fat<.55&&rate%3===0){texts.push({s:'헛손질',x:cx+rand(-20,20)*HK,y:fy-150*HK,size:12,col:'#b9a9b4',t:0,life:.6})}
   if(has('1'))hero.spin=Math.max(hero.spin,.3);if(has('2')&&hero.jump<=0)hero.jv=1.6;
   swingTok(tok);
   tokFx(tok,0,'#ffffff',.75);hero.tapKey=tapKeyOf(tok);playAct('atk',.3,1);
-  const t=targetsIn(range);hitSrc={k:'tap',ti:-1};if(t[0])hurt(t[0],dmg*(t[0].fly&&!has('7')&&!has('2')?.5:1),has('5')?.8:.3);
+  const t=targetsIn(range);hitSrc={k:'tap',ti:-1};
+  if(wp==='sword'){const q=t[0]?eScreen(t[0]):P(0,.5,1.3);addFx({k:'slash',x:q.x,y:q.y-q.s*.35,r:q.s*.45,a0:-2.5,a1:.6,col:Wp.col,w:2.5*HK,life:.2,fl:.6});sfx(1500,.03,'square',.02,.7)}
+  else if(wp==='bow'&&t[0]){const hp=handPos(),q=eScreen(t[0]);addFx({k:'line',x1:hp.x,y1:hp.y,x2:q.x,y2:q.y-q.s*.35,col:Wp.col,w:1.6*HK,life:.16});sfx(330,.1,'triangle',.04,.5)}
+  if(t[0])hurt(t[0],dmg*(t[0].fly&&wp!=='bow'&&!has('7')&&!has('2')?.5:1),has('5')?.8:.3);
   if(fat<.55)sfx(120,.05,'triangle',.04,.7);else sfx(tapTone(tok),.05,'square',.035,.6);
 }
 // 비기 이상 재현: 경지에 따라 커지는 마무리 (비기: 큰 고리, 오의: + 빛기둥·흔들림, 궁극기: + 번쩍임·화면 전체 타격)
@@ -1034,18 +1061,28 @@ function tierFinisher(ti,col,quality){
 function phraseAttack(keys,iv,power,col,quality){
   const type=motifType(keys,iv),R=rng(hashStr(keys.join(',')+'|'+iv.map(x=>Math.round(x/60)).join(','))),TR=tranceOf(),scale=(.75+quality*.7)*(1+TR*.8);
   let t=0;keys.forEach((k,i)=>{if(i)t+=Math.min(.09,iv[i-1]/1000*.35);tokFx(k,t,col,scale*(.8+R()*.4))});
-  const d=t+.06,M={rush:2.6,spin:3.2,smash:2.6,rise:2.6}[type],blades=2+Math.round(quality*5+R()*2);
+  power*=WPN().pm;const wp=heroCfg().wp,WC=WPN().col;
+  const d=t+.06,M={rush:2.6,spin:3.2,smash:2.6,rise:2.6}[type]+WPN().range*(type==='rush'?1:.6),blades=2+Math.round(quality*5+R()*2);
   if(type==='rush'){const hp=handPos();for(let i=0;i<blades;i++){const q=P((R()-.5)*1.8,R()*1.1,1+R()*2);addFx({k:'line',x1:hp.x,y1:hp.y,x2:q.x,y2:q.y,col,w:4*HK*scale,life:.16,delay:d+i*.035})}hero.lunge=12}
   if(type==='spin'){hero.spin=.4;for(let i=0;i<Math.max(1,blades/2|0);i++)addFx({k:'ring',x:cx,y:fy-10*HK,r0:20*HK,r1:(P(M,0,0).x-cx)*(1+i*.25),col,w:5*HK*scale,life:.38,delay:d+i*.07})}
   if(type==='smash'){const g=P(0,0,1.4);for(let i=0;i<Math.max(1,blades/2|0);i++)addFx({k:'ring',x:g.x,y:g.y,r0:10*HK,r1:g.s*(1.2+i*.5),col,w:6*HK*scale,life:.4,delay:d+i*.06});addFx({k:'flash',col,life:.15,a:.15*quality,delay:d});setTimeout(()=>run.shake=4+quality*6,d*1000);swing(-2.7,1.1,.22)}
   if(type==='rise'){for(let i=0;i<Math.max(1,blades/2|0);i++){const b=P((R()-.5)*1.4,0,1.2+R()*1.5);addFx({k:'beam',x:b.x,y:b.y,w:b.s*.25*scale,col,life:.4,delay:d+i*.06})}hero.jv=1.4;swing(1.2,-2.7,.22)}
   hero.glow=.2+quality*.4;hero.glowCol=col;playAct(ACT_OF[type],.65,2);
-  if(type==='rise'&&cam.h<=2.7){const hp=handPos(),t=P(0,.7,3.2);addFx({k:'spear',x1:hp.x,y1:hp.y,x2:clamp(t.x,W*.1,W*.9),y2:clamp(t.y,H*.12,hp.y-H*.05),h0:70*HK,h1:18*HK,col,life:.34,delay:.22})}
+  if(wp==='spear'&&type==='rise'&&cam.h<=2.7){const hp=handPos(),t=P(0,.7,3.2);addFx({k:'spear',x1:hp.x,y1:hp.y,x2:clamp(t.x,W*.1,W*.9),y2:clamp(t.y,H*.12,hp.y-H*.05),h0:70*HK,h1:18*HK,col,life:.34,delay:.22})}
   const tg=targetsIn(M),src={k:'pattern',ti:run&&run.lastRep?run.lastRep.ti:-1};
+  // 무기별 타격 연출: 검=적을 가르는 초승달 베기 / 활=화살(위로 치면 하늘에서 화살 비) / 창=찌르기·던지기(기본 연출)
+  {const hits=type==='rush'?tg.slice(0,3):type==='smash'?tg.slice(0,1):tg;
+   if(wp==='sword'){hits.forEach((e,i)=>{const q=eScreen(e);addFx({k:'slash',x:q.x,y:q.y-q.s*.4,r:q.s*.7*scale,a0:-2.6,a1:.5,col,w:3.5*HK*scale,life:.3,fl:.55,delay:d+i*.05});
+       if(type==='rush'||quality>.8)addFx({k:'slash',x:q.x,y:q.y-q.s*.4,r:q.s*.6*scale,a0:-.6,a1:2.4,col:WC,w:2.5*HK*scale,life:.28,fl:.55,delay:d+.08+i*.05})});
+     if(type==='rise'){const g=P(0,.6,1.6);addFx({k:'slash',x:g.x,y:g.y,r:g.s*1.3*scale,a0:-2.9,a1:-.2,col,w:5*HK*scale,life:.35,fl:.5,delay:d})}}
+   if(wp==='bow'){const hp=handPos();hits.forEach((e,i)=>{const q=eScreen(e);
+     if(type==='rise'||type==='spin'){for(let k=0;k<3;k++){const xx=q.x+(Math.random()-.5)*q.s*.9;addFx({k:'line',x1:xx-H*.06,y1:-4,x2:xx,y2:q.y-q.s*.2,col,w:1.8*HK*scale,life:.25,delay:d+i*.04+k*.06})}}
+     else for(let k=0;k<(type==='rush'?2:1);k++)addFx({k:'line',x1:hp.x,y1:hp.y,x2:q.x,y2:q.y-q.s*.35,col,w:2.2*HK*scale,life:.2,delay:d+i*.05+k*.07})})}}
   setTimeout(()=>{if(!run||run.over)return;hitSrc=src;
     if(TR>.5){addFx({k:'ring',x:cx,y:fy-10*HK,r0:10*HK,r1:W*(.35+TR*.4),col,w:(3+TR*5)*HK,life:.45});if(TR>.7)run.hitstop=Math.max(run.hitstop||0,.14)}
     (type==='rush'?tg.slice(0,3):type==='smash'?tg.slice(0,1):tg).forEach(e=>{const m=e.fly?(type==='rise'||type==='spin'?1.3:.5):1;hurt(e,power*m,type==='smash'?1:type==='rush'?.45:.7);
       if(!e.dead){if(type==='rise'&&!e.fly)e.vy=-6;if(type==='spin')e.kb=4.5;if(type==='smash'&&!e.fly)e.kb=8}});
+    if(wp==='sword')sfx(1700,.06,'square',.03,.6);else if(wp==='bow')sfx(300,.14,'triangle',.05,.45);
     sfx(type==='smash'?110:type==='rise'?260:type==='spin'?300:800,.22,type==='smash'?'sawtooth':'square',.06,type==='rise'?3:type==='spin'?2:.5);
   },d*1000);
   return tg.length>0;
@@ -1456,7 +1493,7 @@ let invBack='title',invSel=null; // invSel: {t:'item'|'pet'|'slot', id|slot}
 const DOLL=[['helm',50,3],['charm',50,25],['weapon',15,30],['cape',85,30],['armor',50,47],['boots',50,73],['pet',15,73]];
 function drawDoll(){
   const c=$('dollCv'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);if(!ready)return;
-  const im=IMG.hero20;if(!im||!im.width)return;const fr=[6,14,64,66]; // 0번 프레임(대기)에서 몸이 있는 부분
+  const im=heroImg();if(!im||!im.width)return;const fr=[6,14,64,66]; // 0번 프레임(대기)에서 몸이 있는 부분
   const h=c.height*.98,w=h*fr[2]/fr[3],ox=(c.width-w)/2,o=document.createElement('canvas');o.width=c.width;o.height=c.height;const y=o.getContext('2d');y.imageSmoothingEnabled=false;
   y.drawImage(im,fr[0],fr[1],fr[2],fr[3],ox,c.height-h,w,h);y.globalCompositeOperation='source-in';y.fillStyle='#8a1e24';y.fillRect(0,0,c.width,c.height);
   x.imageSmoothingEnabled=false;x.globalAlpha=.85;for(const[dx,dy]of[[-2,0],[2,0],[0,-2],[0,2]])x.drawImage(o,dx,dy);
@@ -1684,9 +1721,35 @@ function lgFrame(ts){
   c.strokeStyle='#33465e';c.lineWidth=3;
   for(const q of LG.parts)if(q.k==='bird'){const f=Math.sin(t*9+q.ph)*7;c.beginPath();c.moveTo(q.x-12,q.y-f);c.lineTo(q.x,q.y);c.lineTo(q.x+12,q.y-f);c.stroke()}
 }
+let charaBack='title',charaSel=null,charaRaf=0;
+function charaName(c=heroCfg()){return `${c.sex==='f'?'여자':'남자'} · ${WEAPONS[c.wp].n}`}
+function openChara(from){
+  charaBack=from||'title';charaSel={...heroCfg()};
+  $('wpList').innerHTML=Object.entries(WEAPONS).map(([k,w])=>`<button class="wp" data-wp="${k}"><canvas width="80" height="80"></canvas><b>${w.n}</b><small>${w.tag}</small></button>`).join('');
+  renderChara();show('chara');cancelAnimationFrame(charaRaf);charaRaf=requestAnimationFrame(charaAnim);
+}
+function renderChara(){
+  document.querySelectorAll('#chara [data-sex]').forEach(b=>b.classList.toggle('on',b.dataset.sex===charaSel.sex));
+  document.querySelectorAll('#wpList .wp').forEach(b=>b.classList.toggle('on',b.dataset.wp===charaSel.wp));
+  const w=WEAPONS[charaSel.wp];$('wpDesc').innerHTML=`<b style="color:#f3e9d2">${w.n}</b> — ${w.desc}<br>사거리 ${w.range>0?'길다':w.range<0?'짧다':'보통'} · 단타 위력 ×${w.dmg} · 패턴 위력 ×${w.pm}`;
+}
+const CHARA_SEQ=[0,1,2,3,10,11,12,13,13,14,15,0,0,16,17,18,19,4,5,6,7,8,9];
+function charaAnim(ts){
+  if(!$('chara').classList.contains('on'))return;charaRaf=requestAnimationFrame(charaAnim);
+  const k=Math.floor(ts/110);
+  document.querySelectorAll('#wpList .wp').forEach(b=>{const c=b.querySelector('canvas'),x=c.getContext('2d'),im=heroImg({sex:charaSel.sex,wp:b.dataset.wp});x.clearRect(0,0,80,80);if(!im||!im.width)return;
+    const on=b.dataset.wp===charaSel.wp,f=on?CHARA_SEQ[k%CHARA_SEQ.length]:Math.floor(ts/250)%4;x.imageSmoothingEnabled=false;x.drawImage(im,(f%5)*80,(f/5|0)*80,80,80,0,0,80,80)});
+}
+$('chara').addEventListener('click',e=>{const sb=e.target.closest('[data-sex]'),wb=e.target.closest('[data-wp]');
+  if(sb){charaSel.sex=sb.dataset.sex;sfx(600,.05);renderChara()}
+  if(wb){charaSel.wp=wb.dataset.wp;sfx(wb.dataset.wp==='bow'?330:wb.dataset.wp==='sword'?1400:800,.06,wb.dataset.wp==='bow'?'triangle':'square',.04,.6);renderChara()}});
+$('charaGo').onclick=()=>{save.hero={...charaSel};persist();$('tCharaN').textContent=charaName();sfx(523,.08);setTimeout(()=>sfx(784,.12),90);show(charaBack)};
+$('tChara').onclick=()=>openChara('title');
+$('tCharaN').textContent=charaName();
 function lgEnter(){
   if(!LG.on)return;LG.on=false;if(!music.mode)startMusic('epic');sfx(523,.08);setTimeout(()=>sfx(784,.14),90);
   $('login').classList.add('out');setTimeout(()=>$('login').classList.add('off'),520);
+  if(!save.hero)setTimeout(()=>openChara('title'),300); // 처음이면 캐릭터부터 고른다
 }
 $('lgStage').addEventListener('click',e=>{if(e.target.closest('#lgGoogle,#lgApple'))return;lgEnter()});
 for(const[id,n]of[['lgGoogle','Google'],['lgApple','Apple']])$(id).onclick=()=>{if(!music.mode)startMusic('epic');sfx(330,.06);toast(`${n} 로그인은 준비 중이에요 — 지금은 게스트로 시작해 주세요 (기록은 이 기기에 저장)`)};
